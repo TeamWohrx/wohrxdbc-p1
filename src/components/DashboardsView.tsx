@@ -222,6 +222,7 @@ export const DashboardsView: React.FC = () => {
       selfAssessments: db.selfAssessments,
       templates: db.formTemplates,
       allowedUserIds,
+      hrMetricBuckets: db.hrMetricBuckets,
     });
   }, [
     satisfactionAreaFilter,
@@ -229,6 +230,7 @@ export const DashboardsView: React.FC = () => {
     targetCyclesForGeneral,
     db.selfAssessments,
     db.formTemplates,
+    db.hrMetricBuckets,
   ]);
 
   // Alertas discretas RR. HH. sin exponer respuestas ni puntajes individuales

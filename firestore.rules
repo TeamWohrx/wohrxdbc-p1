@@ -1,0 +1,289 @@
+rules_version = '2';
+
+// Wohrx BDC — Reglas de Firestore para prototipo compartido (sin Google Auth)
+// Valida esquema, tipos, tamaños, IDs e inmutabilidad de auditoría.
+// IMPORTANTE: Antes de pasar a producción con datos reales sensibles, agregar autenticación.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Default deny para cualquier colección no declarada
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string
+        && id.size() >= 1
+        && id.size() <= 128
+        && id.matches('^[a-zA-Z0-9._-]+$');
+    }
+
+    function isShortString(val, maxLen) {
+      return val is string && val.size() <= maxLen;
+    }
+
+    function isNonEmptyString(val, maxLen) {
+      return val is string && val.size() >= 1 && val.size() <= maxLen;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function isBoundedList() {
+      return request.query.limit <= 500;
+    }
+
+    function isValidAreaValue(val) {
+      return val == null
+        || val in [
+          'Tecnología y Proyectos Digitales',
+          'Diseño e Identidad',
+          'Legal, Compliance, Risk & Governance',
+          'RRHH y Operaciones',
+          'Marketing y Business Development'
+        ];
+    }
+
+    function isValidUser(data) {
+      return data.keys().hasAll(['id', 'name', 'email', 'title', 'area', 'roles', 'projects', 'active', 'avatarInitials'])
+        && data.keys().hasOnly(['id', 'name', 'email', 'title', 'area', 'roles', 'projects', 'active', 'avatarInitials', 'isSystemAccount', 'allowLeaderOnly', 'updatedAt'])
+        && isValidId(data.id)
+        && isNonEmptyString(data.name, 120)
+        && isNonEmptyString(data.email, 200)
+        && isShortString(data.title, 120)
+        && isValidAreaValue(data.area)
+        && data.roles is list
+        && data.roles.size() >= 1
+        && data.roles.size() <= 2
+        && data.roles.hasOnly(['collaborator', 'leader', 'admin'])
+        && data.projects is list
+        && data.projects.size() <= 15
+        && data.active is bool
+        && isNonEmptyString(data.avatarInitials, 4);
+    }
+
+    function isValidMentorAssignment(data) {
+      return data.keys().hasAll(['id', 'collaboratorId', 'mentorId', 'assignedAt', 'active'])
+        && data.keys().hasOnly(['id', 'collaboratorId', 'mentorId', 'assignedAt', 'active'])
+        && isValidId(data.id)
+        && isValidId(data.collaboratorId)
+        && isValidId(data.mentorId)
+        && data.collaboratorId != data.mentorId
+        && isNonEmptyString(data.assignedAt, 40)
+        && data.active is bool;
+    }
+
+    function isValidScale(data) {
+      return data.keys().hasAll(['id', 'name', 'options'])
+        && data.keys().hasOnly(['id', 'name', 'description', 'options'])
+        && isValidId(data.id)
+        && isNonEmptyString(data.name, 120)
+        && data.options is list
+        && data.options.size() == 5;
+    }
+
+    function isValidTemplate(data) {
+      return data.keys().hasAll(['id', 'type', 'version', 'versionNumber', 'title', 'active', 'effectiveFrom', 'createdAt', 'createdBy', 'sections', 'questions'])
+        && data.keys().hasOnly(['id', 'type', 'version', 'versionNumber', 'title', 'active', 'effectiveFrom', 'createdAt', 'createdBy', 'sections', 'questions'])
+        && isValidId(data.id)
+        && data.type in ['autoevaluacion', 'valoracion_lider']
+        && isNonEmptyString(data.version, 20)
+        && data.versionNumber is number
+        && isNonEmptyString(data.title, 160)
+        && data.active is bool
+        && data.sections is list
+        && data.sections.size() >= 1
+        && data.sections.size() <= 20
+        && data.questions is list
+        && data.questions.size() >= 1
+        && data.questions.size() <= 150;
+    }
+
+    function isValidCycle(data) {
+      return data.keys().hasAll(['id', 'periodLabel', 'shortLabel', 'month', 'year', 'quarter', 'status', 'dueDate', 'formTemplateId', 'formVersion'])
+        && data.keys().hasOnly(['id', 'periodLabel', 'shortLabel', 'month', 'year', 'quarter', 'status', 'dueDate', 'formTemplateId', 'formVersion'])
+        && isValidId(data.id)
+        && isNonEmptyString(data.periodLabel, 80)
+        && isNonEmptyString(data.shortLabel, 24)
+        && data.month is number
+        && data.year is number
+        && data.status in ['abierto', 'cerrado']
+        && isValidId(data.formTemplateId);
+    }
+
+    function isValidSelfAssessment(data) {
+      return data.keys().hasAll(['id', 'cycleId', 'userId', 'formTemplateId', 'formVersion', 'scaleAnswers', 'textAnswers', 'exampleAnswers', 'proposedObjectives', 'dimensionAverages', 'wellbeingCompleted', 'status', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'cycleId', 'userId', 'mentorId', 'formTemplateId', 'formVersion', 'scaleAnswers', 'textAnswers', 'exampleAnswers', 'proposedObjectives', 'dimensionAverages', 'wellbeingCompleted', 'status', 'updatedAt', 'submittedAt'])
+        && isValidId(data.id)
+        && isValidId(data.cycleId)
+        && isValidId(data.userId)
+        && data.scaleAnswers is map
+        && data.textAnswers is map
+        && data.exampleAnswers is map
+        && data.proposedObjectives is list
+        && data.proposedObjectives.size() <= 3
+        && data.dimensionAverages is map
+        && data.wellbeingCompleted is bool
+        && data.status in ['abierto', 'borrador', 'enviada'];
+    }
+
+    function isValidWellbeing(data) {
+      return data.keys().hasAll(['id', 'cycleId', 'userId', 'mentorId', 'scores', 'textAnswers', 'completed', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'cycleId', 'userId', 'mentorId', 'scores', 'textAnswers', 'completed', 'updatedAt'])
+        && isValidId(data.id)
+        && isValidId(data.cycleId)
+        && isValidId(data.userId)
+        && isValidId(data.mentorId)
+        && data.scores is map
+        && data.textAnswers is map
+        && data.completed is bool;
+    }
+
+    function isValidLeaderReview(data) {
+      return data.keys().hasAll(['id', 'cycleId', 'collaboratorId', 'mentorId', 'dimensionRatings', 'generalFeedback', 'meetingNotes', 'improvementPlan', 'bdcStatus', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'cycleId', 'collaboratorId', 'mentorId', 'dimensionRatings', 'generalFeedback', 'meetingDate', 'meetingNotes', 'improvementPlan', 'bdcStatus', 'updatedAt', 'reviewedAt', 'closedAt'])
+        && isValidId(data.id)
+        && isValidId(data.cycleId)
+        && isValidId(data.collaboratorId)
+        && isValidId(data.mentorId)
+        && isShortString(data.generalFeedback, 5000)
+        && isShortString(data.meetingNotes, 5000)
+        && data.improvementPlan is list
+        && data.improvementPlan.size() <= 10
+        && data.bdcStatus in ['abierto', 'autoevaluacion_enviada', 'revisado_lider', 'reunion_realizada', 'cerrado'];
+    }
+
+    function isValidCommitment(data) {
+      return data.keys().hasAll(['id', 'cycleId', 'collaboratorId', 'mentorId', 'description', 'ownerRole', 'dueDate', 'progressStatus', 'progressNote', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'cycleId', 'sourceReviewId', 'sourceSelfAssessmentId', 'collaboratorId', 'mentorId', 'description', 'expectedResult', 'ownerRole', 'dueDate', 'progressStatus', 'progressNote', 'confirmedByLeader', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && isValidId(data.cycleId)
+        && isValidId(data.collaboratorId)
+        && isValidId(data.mentorId)
+        && isNonEmptyString(data.description, 1000)
+        && data.ownerRole in ['collaborator', 'leader', 'shared']
+        && data.progressStatus in ['propuesto_colaborador', 'pendiente', 'en_progreso', 'cumplido', 'reprogramado'];
+    }
+
+    function isValidObjective(data) {
+      return data.keys().hasAll(['id', 'userId', 'title', 'expectedResult', 'dueDate', 'status', 'proposedBy', 'agreedByLeader', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'userId', 'mentorId', 'title', 'expectedResult', 'dueDate', 'status', 'proposedBy', 'agreedByLeader', 'leaderNote', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && isValidId(data.userId)
+        && isNonEmptyString(data.title, 300)
+        && isShortString(data.expectedResult, 1000)
+        && data.status in ['pendiente', 'en_progreso', 'completado', 'bloqueado'];
+    }
+
+    function isValidNotification(data) {
+      return data.keys().hasAll(['id', 'userId', 'type', 'title', 'message', 'emailSubject', 'emailPreview', 'read', 'createdAt'])
+        && data.keys().hasOnly(['id', 'userId', 'type', 'title', 'message', 'emailSubject', 'emailPreview', 'read', 'createdAt', 'relatedCycleId', 'relatedUserId'])
+        && isValidId(data.id)
+        && isValidId(data.userId)
+        && data.read is bool;
+    }
+
+    function isValidAuditLog(data) {
+      return data.keys().hasAll(['id', 'actorId', 'actorName', 'entityType', 'entityId', 'action', 'summary', 'timestamp'])
+        && data.keys().hasOnly(['id', 'actorId', 'actorName', 'entityType', 'entityId', 'action', 'previousValue', 'newValue', 'summary', 'timestamp'])
+        && isValidId(data.id)
+        && isValidId(data.actorId)
+        && isNonEmptyString(data.summary, 1000);
+    }
+
+    match /users/{docId} {
+      allow get: if isValidId(docId);
+      allow list: if isBoundedList();
+      allow create, update: if isValidId(docId) && isValidUser(incoming()) && incoming().id == docId;
+      allow delete: if false;
+    }
+
+    match /mentor_assignments/{docId} {
+      allow get: if isValidId(docId);
+      allow list: if isBoundedList();
+      allow create, update: if isValidId(docId) && isValidMentorAssignment(incoming()) && incoming().id == docId;
+      allow delete: if false;
+    }
+
+    match /scales/{docId} {
+      allow get: if isValidId(docId);
+      allow list: if isBoundedList();
+      allow create, update: if isValidId(docId) && isValidScale(incoming()) && incoming().id == docId;
+      allow delete: if false;
+    }
+
+    match /form_templates/{docId} {
+      allow get: if isValidId(docId);
+      allow list: if isBoundedList();
+      allow create, update: if isValidId(docId) && isValidTemplate(incoming()) && incoming().id == docId;
+      allow delete: if false;
+    }
+
+    match /review_cycles/{docId} {
+      allow get: if isValidId(docId);
+      allow list: if isBoundedList();
+      allow create, update: if isValidId(docId) && isValidCycle(incoming()) && incoming().id == docId;
+      allow delete: if false;
+    }
+
+    match /self_assessments/{docId} {
+      allow get: if isValidId(docId);
+      allow list: if isBoundedList();
+      allow create, update: if isValidId(docId) && isValidSelfAssessment(incoming()) && incoming().id == docId;
+      allow delete: if false;
+    }
+
+    match /wellbeing_responses/{docId} {
+      allow get: if isValidId(docId);
+      allow list: if isBoundedList();
+      allow create, update: if isValidId(docId) && isValidWellbeing(incoming()) && incoming().id == docId;
+      allow delete: if false;
+    }
+
+    match /leader_reviews/{docId} {
+      allow get: if isValidId(docId);
+      allow list: if isBoundedList();
+      allow create, update: if isValidId(docId) && isValidLeaderReview(incoming()) && incoming().id == docId;
+      allow delete: if false;
+    }
+
+    match /commitments/{docId} {
+      allow get: if isValidId(docId);
+      allow list: if isBoundedList();
+      allow create, update: if isValidId(docId) && isValidCommitment(incoming()) && incoming().id == docId;
+      allow delete: if isValidId(docId);
+    }
+
+    match /objectives/{docId} {
+      allow get: if isValidId(docId);
+      allow list: if isBoundedList();
+      allow create, update: if isValidId(docId) && isValidObjective(incoming()) && incoming().id == docId;
+      allow delete: if false;
+    }
+
+    match /notifications/{docId} {
+      allow get: if isValidId(docId);
+      allow list: if isBoundedList();
+      allow create, update: if isValidId(docId) && isValidNotification(incoming()) && incoming().id == docId;
+      allow delete: if false;
+    }
+
+    match /audit_logs/{docId} {
+      allow get: if isValidId(docId);
+      allow list: if isBoundedList();
+      allow create: if isValidId(docId) && isValidAuditLog(incoming()) && incoming().id == docId;
+      allow update, delete: if false;
+    }
+
+    match /system/{docId} {
+      allow get: if isValidId(docId);
+      allow list: if false;
+      allow create: if docId == 'bootstrap'
+        && incoming().keys().hasAll(['initialized', 'version', 'initializedAt'])
+        && incoming().keys().hasOnly(['initialized', 'version', 'initializedAt'])
+        && incoming().initialized == true;
+      allow update, delete: if false;
+    }
+  }
+}

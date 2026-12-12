@@ -310,6 +310,29 @@ export interface AuditLog {
   timestamp: string;
 }
 
+export interface AssessmentStatusSummary {
+  id: string;
+  cycleId: string;
+  userId: string;
+  mentorId: string;
+  area: string;
+  selfStatus: 'abierto' | 'borrador' | 'enviada';
+  wellbeingCompleted: boolean;
+  bdcStatus: BdcStatus;
+  hasCommitments: boolean;
+  updatedAt: string;
+}
+
+export interface HrMetricBucket {
+  id: string;
+  cycleId: string;
+  area: string;
+  ownerMemberId: string;
+  dimensionAverages: Partial<Record<DimensionKey, number>>;
+  satisfactionGroupAverages: Record<string, number>;
+  updatedAt: string;
+}
+
 export interface WohrxDatabaseState {
   roles: RoleDefinition[];
   users: User[];
@@ -324,4 +347,5 @@ export interface WohrxDatabaseState {
   commitments: Commitment[];
   notifications: AppNotification[];
   auditLogs: AuditLog[];
+  hrMetricBuckets?: HrMetricBucket[];
 }

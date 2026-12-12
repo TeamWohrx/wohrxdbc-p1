@@ -8,7 +8,6 @@ import {
   Plus,
   RefreshCw,
   Shield,
-  Trash2,
   Users,
 } from 'lucide-react';
 import { useBdc } from '../context/BdcContext';
@@ -50,6 +49,8 @@ export const AdminView: React.FC = () => {
   const [tab, setTab] = useState<'users' | 'cycles' | 'forms' | 'audit'>('users');
   const [actionError, setActionError] = useState('');
   const [actionSuccess, setActionSuccess] = useState('');
+  const [editingEmailUserId, setEditingEmailUserId] = useState<string | null>(null);
+  const [editingEmailValue, setEditingEmailValue] = useState('');
 
   // Nuevo usuario
   const [showNewUser, setShowNewUser] = useState(false);
@@ -361,9 +362,72 @@ export const AdminView: React.FC = () => {
                     <tr key={u.id} className="hover:bg-slate-50/70 align-top">
                       <td className="py-3 px-4">
                         <p className="font-medium text-slate-900">{u.name}</p>
-                        <p className="text-xs text-slate-500">
-                          {u.title} · {u.email}
-                        </p>
+                        <p className="text-xs text-slate-500">{u.title}</p>
+                        {editingEmailUserId === u.id ? (
+                          <div className="mt-1.5 flex items-center gap-1.5">
+                            <input
+                              type="email"
+                              value={editingEmailValue}
+                              onChange={(e) => setEditingEmailValue(e.target.value)}
+                              placeholder="correo@wohrx.com"
+                              className="px-2 py-1 text-xs border border-teal-400 rounded-md w-48 focus:outline-none focus:ring-1 focus:ring-teal-600"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => {
+                                clearFeedback();
+                                const trimmed = editingEmailValue.trim().toLowerCase();
+                                if (!trimmed || !trimmed.includes('@')) {
+                                  setActionError('Ingresá un correo electrónico válido.');
+                                  return;
+                                }
+                                const res = updateUserAccess({
+                                  userId: u.id,
+                                  email: trimmed,
+                                  roles: u.roles,
+                                  area: u.area,
+                                  projects: u.projects,
+                                  active: u.active,
+                                });
+                                if (!res.ok) {
+                                  setActionError(res.error);
+                                } else {
+                                  setActionSuccess(
+                                    `Correo de ${u.name} actualizado a ${trimmed}.`
+                                  );
+                                  setEditingEmailUserId(null);
+                                }
+                              }}
+                              className="px-2 py-1 text-[11px] font-semibold text-white bg-teal-700 hover:bg-teal-800 rounded"
+                            >
+                              Guardar
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setEditingEmailUserId(null)}
+                              className="px-2 py-1 text-[11px] text-slate-600 hover:text-slate-900"
+                            >
+                              Cancelar
+                            </button>
+                          </div>
+                        ) : (
+                          <div className="mt-0.5 flex items-center gap-2 flex-wrap">
+                            <span className="text-xs text-slate-600 font-mono">
+                              {u.email || 'Sin correo'}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                clearFeedback();
+                                setEditingEmailUserId(u.id);
+                                setEditingEmailValue(u.email || '');
+                              }}
+                              className="text-[11px] font-medium text-teal-700 hover:text-teal-900 underline"
+                            >
+                              Editar correo
+                            </button>
+                          </div>
+                        )}
                       </td>
 
                       <td className="py-3 px-4">

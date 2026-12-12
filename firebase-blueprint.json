@@ -1,0 +1,406 @@
+{
+  "entities": {
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Allowlist entry granting system Administrator privileges to a Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "createdAt": { "type": "string", "format": "date-time", "maxLength": 40 }
+      },
+      "required": ["uid", "email", "createdAt"]
+    },
+    "EmailInvite": {
+      "title": "EmailInvite",
+      "description": "Maps a verified lowercase Google email address to a Wohrx BDC memberId for zero-trust first-login linking.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "memberId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "updatedAt": { "type": "string", "format": "date-time", "maxLength": 40 }
+      },
+      "required": ["email", "memberId", "updatedAt"]
+    },
+    "AuthLink": {
+      "title": "AuthLink",
+      "description": "Binds a Firebase Auth UID to a Wohrx BDC memberId and mirrored RBAC claims verified by Firestore rules.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "memberId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "isHr": { "type": "boolean" },
+        "isAdmin": { "type": "boolean" },
+        "active": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time", "maxLength": 40 }
+      },
+      "required": ["uid", "memberId", "email", "isHr", "isAdmin", "active", "updatedAt"]
+    },
+    "DirectoryMember": {
+      "title": "DirectoryMember",
+      "description": "Public organizational directory profile for a Wohrx member (PII like email is isolated in private subcollection).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "title": { "type": "string", "maxLength": 120 },
+        "area": {
+          "type": "string",
+          "enum": [
+            "Tecnología y Proyectos Digitales",
+            "Diseño e Identidad",
+            "Legal, Compliance, Risk & Governance",
+            "RRHH y Operaciones",
+            "Marketing y Business Development",
+            ""
+          ]
+        },
+        "roles": { "type": "array", "description": "Up to 2 roles: collaborator, leader, or admin (system account only)." },
+        "projects": { "type": "array", "description": "Up to 15 project tags." },
+        "active": { "type": "boolean" },
+        "avatarInitials": { "type": "string", "minLength": 1, "maxLength": 4 },
+        "isSystemAccount": { "type": "boolean" },
+        "allowLeaderOnly": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time", "maxLength": 40 }
+      },
+      "required": ["id", "name", "title", "roles", "projects", "active", "avatarInitials"]
+    },
+    "MemberPrivateContact": {
+      "title": "MemberPrivateContact",
+      "description": "Isolated PII document storing the member's corporate or Google email address.",
+      "type": "object",
+      "properties": {
+        "memberId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "updatedAt": { "type": "string", "format": "date-time", "maxLength": 40 }
+      },
+      "required": ["memberId", "email", "updatedAt"]
+    },
+    "MentorAssignment": {
+      "title": "MentorAssignment",
+      "description": "Direct leader-to-collaborator assignment (no hierarchical inheritance).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "collaboratorId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "mentorId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "assignedAt": { "type": "string", "maxLength": 40 },
+        "active": { "type": "boolean" }
+      },
+      "required": ["id", "collaboratorId", "mentorId", "assignedAt", "active"]
+    },
+    "ScaleDefinition": {
+      "title": "ScaleDefinition",
+      "description": "Reusable 1-5 rating scale catalog entry.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "description": { "type": "string", "maxLength": 500 },
+        "options": { "type": "array", "description": "Exactly 5 labeled options (1 to 5)." }
+      },
+      "required": ["id", "name", "options"]
+    },
+    "FormTemplate": {
+      "title": "FormTemplate",
+      "description": "Versioned BDC form template frozen per review cycle.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "type": { "type": "string", "enum": ["autoevaluacion", "valoracion_lider"] },
+        "version": { "type": "string", "minLength": 1, "maxLength": 20 },
+        "versionNumber": { "type": "number" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "active": { "type": "boolean" },
+        "effectiveFrom": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "maxLength": 40 },
+        "createdBy": { "type": "string", "maxLength": 64 },
+        "sections": { "type": "array", "description": "Up to 20 ordered form sections." },
+        "questions": { "type": "array", "description": "Up to 150 configurable questions." }
+      },
+      "required": ["id", "type", "version", "versionNumber", "title", "active", "effectiveFrom", "createdAt", "createdBy", "sections", "questions"]
+    },
+    "ReviewCycle": {
+      "title": "ReviewCycle",
+      "description": "Monthly BDC review cycle frozen to a specific FormTemplate version.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "periodLabel": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "shortLabel": { "type": "string", "minLength": 1, "maxLength": 24 },
+        "month": { "type": "number" },
+        "year": { "type": "number" },
+        "quarter": { "type": "string", "maxLength": 24 },
+        "status": { "type": "string", "enum": ["abierto", "cerrado"] },
+        "dueDate": { "type": "string", "maxLength": 40 },
+        "formTemplateId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "formVersion": { "type": "string", "minLength": 1, "maxLength": 20 }
+      },
+      "required": ["id", "periodLabel", "shortLabel", "month", "year", "quarter", "status", "dueDate", "formTemplateId", "formVersion"]
+    },
+    "SelfAssessment": {
+      "title": "SelfAssessment",
+      "description": "Confidential collaborator self-assessment readable ONLY by the collaborator and their direct leader.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "cycleId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "mentorId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "formTemplateId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "formVersion": { "type": "string", "minLength": 1, "maxLength": 20 },
+        "scaleAnswers": { "type": "object" },
+        "textAnswers": { "type": "object" },
+        "exampleAnswers": { "type": "object" },
+        "proposedObjectives": { "type": "array", "description": "0 to 3 proposed objectives from Section 8." },
+        "dimensionAverages": { "type": "object" },
+        "wellbeingCompleted": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["abierto", "borrador", "enviada"] },
+        "updatedAt": { "type": "string", "maxLength": 40 },
+        "submittedAt": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["id", "cycleId", "userId", "mentorId", "formTemplateId", "formVersion", "scaleAnswers", "textAnswers", "exampleAnswers", "proposedObjectives", "dimensionAverages", "wellbeingCompleted", "status", "updatedAt"]
+    },
+    "WellbeingResponse": {
+      "title": "WellbeingResponse",
+      "description": "Strictly isolated Section 3 Wellbeing responses readable ONLY by the collaborator and their direct leader (NEVER Admin or RR. HH.).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "cycleId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "mentorId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "scores": { "type": "object" },
+        "textAnswers": { "type": "object" },
+        "completed": { "type": "boolean" },
+        "updatedAt": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["id", "cycleId", "userId", "mentorId", "scores", "textAnswers", "completed", "updatedAt"]
+    },
+    "LeaderReview": {
+      "title": "LeaderReview",
+      "description": "Direct leader meeting notes, feedback, improvement plan, and BDC process status.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "cycleId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "collaboratorId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "mentorId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "dimensionRatings": { "type": "object" },
+        "generalFeedback": { "type": "string", "maxLength": 5000 },
+        "meetingDate": { "type": "string", "maxLength": 40 },
+        "meetingNotes": { "type": "string", "maxLength": 5000 },
+        "improvementPlan": { "type": "array", "description": "Up to 10 improvement plan items." },
+        "bdcStatus": { "type": "string", "enum": ["abierto", "autoevaluacion_enviada", "revisado_lider", "reunion_realizada", "cerrado"] },
+        "updatedAt": { "type": "string", "maxLength": 40 },
+        "reviewedAt": { "type": "string", "maxLength": 40 },
+        "closedAt": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["id", "cycleId", "collaboratorId", "mentorId", "dimensionRatings", "generalFeedback", "meetingNotes", "improvementPlan", "bdcStatus", "updatedAt"]
+    },
+    "Commitment": {
+      "title": "Commitment",
+      "description": "BDC commitment proposed by collaborator in Section 8 or confirmed in meeting with direct leader.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "cycleId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "sourceReviewId": { "type": "string", "maxLength": 128 },
+        "sourceSelfAssessmentId": { "type": "string", "maxLength": 128 },
+        "collaboratorId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "mentorId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "description": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "expectedResult": { "type": "string", "maxLength": 1000 },
+        "ownerRole": { "type": "string", "enum": ["collaborator", "mentor", "shared"] },
+        "dueDate": { "type": "string", "maxLength": 40 },
+        "progressStatus": { "type": "string", "enum": ["propuesto_colaborador", "pendiente", "en_progreso", "cumplido", "no_cumplido"] },
+        "progressNote": { "type": "string", "maxLength": 2000 },
+        "confirmedByLeader": { "type": "boolean" },
+        "createdAt": { "type": "string", "maxLength": 40 },
+        "updatedAt": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["id", "cycleId", "collaboratorId", "mentorId", "description", "ownerRole", "dueDate", "progressStatus", "progressNote", "confirmedByLeader", "createdAt", "updatedAt"]
+    },
+    "Objective": {
+      "title": "Objective",
+      "description": "Simple developmental objective tracked between collaborator and direct leader.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "mentorId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "expectedResult": { "type": "string", "maxLength": 1000 },
+        "dueDate": { "type": "string", "maxLength": 40 },
+        "status": { "type": "string", "enum": ["pendiente", "en_progreso", "cumplido", "redefinido"] },
+        "proposedBy": { "type": "string", "maxLength": 64 },
+        "agreedByLeader": { "type": "boolean" },
+        "leaderNote": { "type": "string", "maxLength": 1000 },
+        "createdAt": { "type": "string", "maxLength": 40 },
+        "updatedAt": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["id", "userId", "mentorId", "title", "expectedResult", "dueDate", "status", "proposedBy", "agreedByLeader", "createdAt", "updatedAt"]
+    },
+    "AssessmentStatusSummary": {
+      "title": "AssessmentStatusSummary",
+      "description": "Non-confidential completion tracking record (no scores, no narrative, no wellbeing content) readable by RR. HH., Admin, owner, and direct leader.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "cycleId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "mentorId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "area": { "type": "string", "maxLength": 80 },
+        "selfStatus": { "type": "string", "enum": ["abierto", "borrador", "enviada"] },
+        "wellbeingCompleted": { "type": "boolean" },
+        "bdcStatus": { "type": "string", "enum": ["abierto", "autoevaluacion_enviada", "revisado_lider", "reunion_realizada", "cerrado"] },
+        "hasCommitments": { "type": "boolean" },
+        "updatedAt": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["id", "cycleId", "userId", "mentorId", "area", "selfStatus", "wellbeingCompleted", "bdcStatus", "hasCommitments", "updatedAt"]
+    },
+    "HrMetricBucket": {
+      "title": "HrMetricBucket",
+      "description": "Anonymized numeric-only statistical bucket (dimension averages and satisfaction group averages, zero text/wellbeing/PII) readable ONLY by RR. HH. to compute >=3 aggregates.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "cycleId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "area": { "type": "string", "maxLength": 80 },
+        "ownerMemberId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "dimensionAverages": { "type": "object" },
+        "satisfactionGroupAverages": { "type": "object" },
+        "updatedAt": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["id", "cycleId", "area", "ownerMemberId", "dimensionAverages", "satisfactionGroupAverages", "updatedAt"]
+    },
+    "AppNotification": {
+      "title": "AppNotification",
+      "description": "In-app notification or friendly BDC reminder scoped strictly to its recipient.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "type": { "type": "string", "enum": ["reminder", "review_ready", "bdc_closed", "commitment_due", "low_rating_alert"] },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "message": { "type": "string", "maxLength": 1000 },
+        "emailSubject": { "type": "string", "maxLength": 240 },
+        "emailPreview": { "type": "string", "maxLength": 1000 },
+        "read": { "type": "boolean" },
+        "createdAt": { "type": "string", "maxLength": 40 },
+        "relatedCycleId": { "type": "string", "maxLength": 64 },
+        "relatedUserId": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "userId", "type", "title", "message", "emailSubject", "emailPreview", "read", "createdAt"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Immutable audit trail of system actions, role/leader changes, template versions, and BDC milestones.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "actorId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "actorName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "entityType": { "type": "string", "enum": ["self_assessment", "leader_review", "commitment", "objective", "user", "mentor_assignment", "form_template", "scale", "review_cycle"] },
+        "entityId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "action": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "previousValue": { "type": "string", "maxLength": 500 },
+        "newValue": { "type": "string", "maxLength": 500 },
+        "summary": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "timestamp": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["id", "actorId", "actorName", "entityType", "entityId", "action", "summary", "timestamp"]
+    },
+    "SystemBootstrap": {
+      "title": "SystemBootstrap",
+      "description": "Single sentinel document confirming that Wohrx BDC initial data has been seeded once.",
+      "type": "object",
+      "properties": {
+        "initialized": { "type": "boolean" },
+        "version": { "type": "string", "maxLength": 40 },
+        "initializedBy": { "type": "string", "maxLength": 128 },
+        "initializedAt": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["initialized", "version", "initializedBy", "initializedAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "System administrator UID allowlist."
+    },
+    "/email_invites/{emailKey}": {
+      "schema": { "$ref": "#/entities/EmailInvite" },
+      "description": "Authorized lowercase emails mapped to memberId."
+    },
+    "/auth_links/{uid}": {
+      "schema": { "$ref": "#/entities/AuthLink" },
+      "description": "Verified mapping from Firebase Auth UID to Wohrx memberId and RBAC flags."
+    },
+    "/users/{memberId}": {
+      "schema": { "$ref": "#/entities/DirectoryMember" },
+      "description": "Public organizational directory (no email PII)."
+    },
+    "/users/{memberId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/MemberPrivateContact" },
+      "description": "Isolated PII subcollection (email) readable only by owner or Admin."
+    },
+    "/mentor_assignments/{assignmentId}": {
+      "schema": { "$ref": "#/entities/MentorAssignment" },
+      "description": "Direct leader-collaborator relationships."
+    },
+    "/scales/{scaleId}": {
+      "schema": { "$ref": "#/entities/ScaleDefinition" },
+      "description": "Reusable 1-5 scale catalog."
+    },
+    "/form_templates/{templateId}": {
+      "schema": { "$ref": "#/entities/FormTemplate" },
+      "description": "Versioned BDC templates."
+    },
+    "/review_cycles/{cycleId}": {
+      "schema": { "$ref": "#/entities/ReviewCycle" },
+      "description": "Monthly BDC cycles."
+    },
+    "/self_assessments/{assessmentId}": {
+      "schema": { "$ref": "#/entities/SelfAssessment" },
+      "description": "Confidential self-assessments (owner + direct leader only)."
+    },
+    "/wellbeing_responses/{wellbeingId}": {
+      "schema": { "$ref": "#/entities/WellbeingResponse" },
+      "description": "Strictly isolated Section 3 wellbeing responses (owner + direct leader only)."
+    },
+    "/leader_reviews/{reviewId}": {
+      "schema": { "$ref": "#/entities/LeaderReview" },
+      "description": "Leader meeting feedback & BDC agreements (owner + direct leader only)."
+    },
+    "/commitments/{commitmentId}": {
+      "schema": { "$ref": "#/entities/Commitment" },
+      "description": "Proposed and agreed BDC commitments (owner + direct leader only)."
+    },
+    "/objectives/{objectiveId}": {
+      "schema": { "$ref": "#/entities/Objective" },
+      "description": "Developmental objectives (owner + direct leader only)."
+    },
+    "/assessment_status/{statusId}": {
+      "schema": { "$ref": "#/entities/AssessmentStatusSummary" },
+      "description": "Non-confidential completion tracking for RR. HH. and Admin."
+    },
+    "/hr_metric_buckets/{bucketId}": {
+      "schema": { "$ref": "#/entities/HrMetricBucket" },
+      "description": "Numeric-only statistical aggregates for RR. HH. (>=3 enforcement)."
+    },
+    "/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/AppNotification" },
+      "description": "Recipient-scoped in-app alerts and reminders."
+    },
+    "/audit_logs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLog" },
+      "description": "Immutable audit log (Admin and RR. HH. read-only)."
+    },
+    "/system/{docId}": {
+      "schema": { "$ref": "#/entities/SystemBootstrap" },
+      "description": "One-time bootstrap sentinel."
+    }
+  }
+}

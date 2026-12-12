@@ -4,6 +4,7 @@ import {
   Commitment,
   DimensionKey,
   FormTemplate,
+  HrMetricBucket,
   LeaderReview,
   Objective,
   ReviewCycle,
@@ -285,28 +286,57 @@ export interface SatisfactionGroupAggregate {
   average: number | null;
 }
 
+export function computeIndividualSatisfactionGroupAverages(
+  scaleAnswers: Record<string, ScaleAnswerValue>,
+  template: FormTemplate
+): Record<string, number> {
+  const result: Record<string, number> = {};
+  const groupSet = new Set<string>([...SATISFACTION_GROUPS]);
+  for (const q of template.questions) {
+    if (q.dimension === 'Satisfacción' && q.type === 'escala' && q.group) {
+      groupSet.add(q.group);
+    }
+  }
+
+  for (const group of groupSet) {
+    const qs = template.questions.filter(
+      (q) =>
+        q.active &&
+        q.dimension === 'Satisfacción' &&
+        q.type === 'escala' &&
+        q.group === group &&
+        q.visibility === 'persona+líder, agregable a RR. HH. (mínimo 3 personas)'
+    );
+    const vals: number[] = [];
+    for (const q of qs) {
+      const v = scaleAnswers[q.id];
+      if (typeof v === 'number' && v >= 1 && v <= 5) {
+        vals.push(v);
+      }
+    }
+    if (vals.length > 0) {
+      result[group] = Math.round((vals.reduce((a, b) => a + b, 0) / vals.length) * 100) / 100;
+    }
+  }
+  return result;
+}
+
 /**
  * Calcula promedios agregados de Satisfacción por grupo para RR. HH.:
  * - Solo se muestra si respondieron al menos 3 personas en ese grupo.
  * - Nunca expone respuestas individuales.
- * - Opcionalmente filtrable por área (si el área tiene < 3 respondentes, oculta promedios).
+ * - Cuando recibe `hrMetricBuckets` (modo Firestore), calcula directamente desde los
+ *   buckets numéricos sin necesitar las autoevaluaciones individuales.
  */
 export function computeSatisfactionGroupAggregates(params: {
   cycleIds: string[];
   selfAssessments: SelfAssessment[];
   templates: FormTemplate[];
   allowedUserIds?: Set<string>;
+  hrMetricBuckets?: HrMetricBucket[];
 }): SatisfactionGroupAggregate[] {
-  const { cycleIds, selfAssessments, templates, allowedUserIds } = params;
+  const { cycleIds, selfAssessments, templates, allowedUserIds, hrMetricBuckets } = params;
   const cycleSet = new Set(cycleIds);
-  const templateMap = new Map(templates.map((t) => [t.id, t]));
-
-  const relevantSas = selfAssessments.filter(
-    (sa) =>
-      cycleSet.has(sa.cycleId) &&
-      sa.status === 'enviada' &&
-      (!allowedUserIds || allowedUserIds.has(sa.userId))
-  );
 
   // Recolectar nombres de grupos dinámicamente + los 4 estándar
   const groupSet = new Set<string>([...SATISFACTION_GROUPS]);
@@ -317,6 +347,44 @@ export function computeSatisfactionGroupAggregates(params: {
       }
     }
   }
+
+  // Si existen buckets numéricos de Firestore, calcular desde allí (cero respuestas individuales)
+  if (hrMetricBuckets && hrMetricBuckets.length > 0) {
+    const relevantBuckets = hrMetricBuckets.filter(
+      (b) => cycleSet.has(b.cycleId) && (!allowedUserIds || allowedUserIds.has(b.ownerMemberId))
+    );
+
+    return Array.from(groupSet).map((group) => {
+      const respondents = new Set<string>();
+      const values: number[] = [];
+      for (const b of relevantBuckets) {
+        const val = b.satisfactionGroupAverages?.[group];
+        if (typeof val === 'number' && val >= 1 && val <= 5) {
+          values.push(val);
+          respondents.add(b.ownerMemberId);
+        }
+      }
+      const respondentCount = respondents.size;
+      const isAnonymityProtected = respondentCount < 3;
+      return {
+        group,
+        respondentCount,
+        isAnonymityProtected,
+        average:
+          !isAnonymityProtected && values.length > 0
+            ? Math.round((values.reduce((a, b) => a + b, 0) / values.length) * 10) / 10
+            : null,
+      };
+    });
+  }
+
+  const templateMap = new Map(templates.map((t) => [t.id, t]));
+  const relevantSas = selfAssessments.filter(
+    (sa) =>
+      cycleSet.has(sa.cycleId) &&
+      sa.status === 'enviada' &&
+      (!allowedUserIds || allowedUserIds.has(sa.userId))
+  );
 
   return Array.from(groupSet).map((group) => {
     const respondents = new Set<string>();

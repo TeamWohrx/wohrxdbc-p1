@@ -1,19 +1,22 @@
 import React, { useMemo, useState } from 'react';
 import {
+  AlertCircle,
   BarChart3,
   Bell,
   ClipboardCheck,
   LogOut,
   Menu,
-  RotateCcw,
+  RefreshCw,
   Settings,
   Target,
   UserCheck,
   UserCircle2,
+  Users,
   X,
 } from 'lucide-react';
 import { AdminView } from './components/AdminView';
 import { DashboardsView } from './components/DashboardsView';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { LeaderWorkspaceView } from './components/LeaderWorkspaceView';
 import { LoginView } from './components/LoginView';
 import { NotificationsPanel } from './components/NotificationsPanel';
@@ -38,10 +41,25 @@ type NavSection =
   | 'admin';
 
 const WohrxShell: React.FC = () => {
-  const { db, currentUser, loginAsUser, logout, resetDemoData } = useBdc();
+  const {
+    db,
+    currentUser,
+    workspaceStatus,
+    syncError,
+    clearSyncError,
+    syncing,
+    refreshWorkspace,
+    loginAsUser,
+    logout,
+  } = useBdc();
   const [section, setSection] = useState<NavSection>('self_assessment');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
+
+  const activeUsers = useMemo(
+    () => db.users.filter((u) => u.active),
+    [db.users]
+  );
 
   const navItems = useMemo(() => {
     if (!currentUser) return [];
@@ -71,11 +89,10 @@ const WohrxShell: React.FC = () => {
     return items;
   }, [currentUser]);
 
-  if (!currentUser) {
+  if (workspaceStatus !== 'ready' || !currentUser) {
     return <LoginView />;
   }
 
-  // Asegurar que al cambiar de usuario se muestre una sección válida para sus funciones
   const activeSection = navItems.some((n) => n.id === section)
     ? section
     : navItems[0]?.id ?? 'leader';
@@ -120,41 +137,42 @@ const WohrxShell: React.FC = () => {
           })}
         </nav>
 
-        {/* Selector de prueba (único lugar donde figura la cuenta Administrador además de la auditoría) */}
+        {/* Cambio rápido de cuenta (prototipo) + sincronización */}
         <div className="p-4 border-t border-slate-200 space-y-3 bg-slate-50/70">
-          <div>
-            <label htmlFor="desktop-user-switcher" className="block text-xs font-medium text-slate-500 mb-1">
-              Probar vista como otra cuenta
+          <div className="space-y-1.5">
+            <label
+              htmlFor="desktop-account-switcher"
+              className="text-[11px] font-medium text-slate-500 flex items-center gap-1.5"
+            >
+              <Users className="w-3.5 h-3.5 text-teal-700" />
+              <span>Cambiar cuenta</span>
             </label>
             <select
-              id="desktop-user-switcher"
+              id="desktop-account-switcher"
               value={currentUser.id}
-              onChange={(e) => {
-                loginAsUser(e.target.value);
-              }}
-              className="w-full px-2.5 py-2 text-xs bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-600"
+              onChange={(e) => loginAsUser(e.target.value)}
+              className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-600"
             >
-              {db.users
-                .filter((u) => u.active)
-                .map((u) => (
-                  <option key={u.id} value={u.id}>
-                    {u.isSystemAccount
-                      ? 'Administrador (Cuenta de sistema)'
-                      : `${u.name} (${u.area ?? 'Sin área'} · ${formatUserFunctions(u)})`}
-                  </option>
-                ))}
+              {activeUsers.map((u) => (
+                <option key={u.id} value={u.id}>
+                  {u.isSystemAccount
+                    ? `${u.name} (Sistema)`
+                    : `${u.name} · ${formatUserFunctions(u)}`}
+                </option>
+              ))}
             </select>
           </div>
 
           <div className="flex items-center justify-between gap-2 pt-1">
             <button
               type="button"
-              onClick={resetDemoData}
-              className="inline-flex items-center gap-1 text-xs text-slate-500 hover:text-slate-900"
-              title="Restaurar datos de ejemplo"
+              disabled={syncing}
+              onClick={() => void refreshWorkspace()}
+              className="inline-flex items-center gap-1 text-xs text-slate-500 hover:text-slate-900 disabled:opacity-50"
+              title="Actualizar datos desde Firestore"
             >
-              <RotateCcw className="w-3.5 h-3.5" />
-              <span>Reiniciar demo</span>
+              <RefreshCw className={`w-3.5 h-3.5 ${syncing ? 'animate-spin' : ''}`} />
+              <span>Actualizar</span>
             </button>
             <button
               type="button"
@@ -262,44 +280,73 @@ const WohrxShell: React.FC = () => {
               </nav>
 
               <div className="p-4 border-t border-slate-200 space-y-3 bg-slate-50">
-                <label className="block text-xs font-medium text-slate-600">
-                  Cambiar cuenta de prueba
-                </label>
-                <select
-                  value={currentUser.id}
-                  onChange={(e) => {
-                    loginAsUser(e.target.value);
-                    setMobileMenuOpen(false);
-                  }}
-                  className="w-full px-2.5 py-2 text-xs bg-white border border-slate-300 rounded-lg"
-                >
-                  {db.users
-                    .filter((u) => u.active)
-                    .map((u) => (
+                <div className="space-y-1">
+                  <label
+                    htmlFor="mobile-account-switcher"
+                    className="text-[11px] font-medium text-slate-500"
+                  >
+                    Cambiar cuenta
+                  </label>
+                  <select
+                    id="mobile-account-switcher"
+                    value={currentUser.id}
+                    onChange={(e) => {
+                      loginAsUser(e.target.value);
+                      setMobileMenuOpen(false);
+                    }}
+                    className="w-full px-2.5 py-2 text-xs bg-white border border-slate-200 rounded-lg text-slate-800"
+                  >
+                    {activeUsers.map((u) => (
                       <option key={u.id} value={u.id}>
                         {u.isSystemAccount
-                          ? 'Administrador (Cuenta de sistema)'
-                          : `${u.name} (${u.area ?? 'Sin área'})`}
+                          ? `${u.name} (Sistema)`
+                          : `${u.name} · ${formatUserFunctions(u)}`}
                       </option>
                     ))}
-                </select>
+                  </select>
+                </div>
                 <div className="flex items-center justify-between">
                   <button
                     type="button"
-                    onClick={resetDemoData}
+                    onClick={() => {
+                      void refreshWorkspace();
+                      setMobileMenuOpen(false);
+                    }}
                     className="text-xs text-slate-600"
                   >
-                    Reiniciar demo
+                    Actualizar datos
                   </button>
                   <button
                     type="button"
                     onClick={logout}
                     className="text-xs font-medium text-slate-800"
                   >
-                    Cerrar sesión
+                    Salir
                   </button>
                 </div>
               </div>
+            </div>
+          </div>
+        )}
+
+        {/* Aviso discreto si falla alguna sincronización */}
+        {syncError && (
+          <div className="px-4 sm:px-8 pt-4 max-w-6xl w-full mx-auto">
+            <div
+              role="alert"
+              className="flex items-start justify-between gap-3 bg-amber-50 border border-amber-200 text-amber-900 rounded-xl px-4 py-3 text-xs"
+            >
+              <div className="flex items-start gap-2">
+                <AlertCircle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
+                <span>{syncError}</span>
+              </div>
+              <button
+                type="button"
+                onClick={clearSyncError}
+                className="text-amber-700 hover:text-amber-900 font-medium shrink-0"
+              >
+                Cerrar
+              </button>
             </div>
           </div>
         )}
@@ -324,8 +371,10 @@ const WohrxShell: React.FC = () => {
 
 export default function App() {
   return (
-    <BdcProvider>
-      <WohrxShell />
-    </BdcProvider>
+    <ErrorBoundary>
+      <BdcProvider>
+        <WohrxShell />
+      </BdcProvider>
+    </ErrorBoundary>
   );
 }
