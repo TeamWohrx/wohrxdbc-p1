@@ -56,7 +56,7 @@
             ""
           ]
         },
-        "roles": { "type": "array", "description": "Up to 2 roles: collaborator, leader, or admin (system account only)." },
+        "roles": { "type": "array", "description": "Up to 3 roles: collaborator, leader, or admin (with admin confirmation if >2)." },
         "projects": { "type": "array", "description": "Up to 15 project tags." },
         "active": { "type": "boolean" },
         "avatarInitials": { "type": "string", "minLength": 1, "maxLength": 4 },

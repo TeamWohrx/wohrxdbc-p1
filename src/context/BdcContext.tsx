@@ -3,10 +3,13 @@ import {
   bootstrapFirestoreDatabase,
   checkSystemBootstrapped,
   fsAssignMentor,
+  fsCreateHrReport,
   fsCreateNotification,
   fsCreateReviewCycle,
   fsCreateUser,
+  fsDeactivateUser,
   fsGenerateCycleEvaluations,
+  fsHrUpdateEvaluation,
   fsMarkAllNotificationsRead,
   fsMarkNotificationRead,
   fsPublishFormTemplateVersion,
@@ -37,8 +40,10 @@ import {
   CommitmentStatus,
   FormSectionConfig,
   FormTemplate,
+  HrReportPayload,
   ImprovementPlanItem,
   LeaderReview,
+  MentorAssignment,
   Objective,
   ObjectiveStatus,
   ProposedObjectiveDraft,
@@ -55,6 +60,7 @@ import {
 } from '../types/bdc';
 import { computeDimensionAverages, detectPersistentLowRatings } from '../utils/calculations';
 import {
+  canDeleteCollaborators,
   formatUserFunctions,
   getAuditActorName,
   hasHrPermissions,
@@ -162,10 +168,13 @@ interface BdcContextValue {
     progressNote: string;
   }) => void;
 
-  // Notificaciones
+  // Notificaciones y reportes RR. HH. a Administración
   markNotificationRead: (id: string) => void;
   markAllNotificationsRead: (userId: string) => void;
   sendReminderNotification: (targetUserId: string, cycleId: string) => void;
+  generateHrReportForAdmin: (
+    payload: Omit<HrReportPayload, 'generatedBy' | 'generatedAt'>
+  ) => { ok: boolean; error?: string };
 
   // Administración y gestión de ciclos, plantillas y escalas
   createUser: (params: {
@@ -179,12 +188,16 @@ interface BdcContextValue {
   }) => ValidationResult;
   updateUserAccess: (params: {
     userId: string;
+    name?: string;
+    title?: string;
     email?: string;
     roles: RoleId[];
     area: AreaName | null;
     projects: string[];
+    mentorId?: string;
     active: boolean;
   }) => ValidationResult;
+  deleteUser: (userId: string) => ValidationResult;
   assignMentor: (collaboratorId: string, mentorId: string) => ValidationResult;
   createFormTemplateVersion: (params: {
     title: string;
@@ -205,6 +218,34 @@ interface BdcContextValue {
   generateEvaluationsForCycle: (cycleId: string) => number;
   toggleCycleStatus: (cycleId: string) => void;
   updateCycleDueDate: (cycleId: string, dueDate: string) => void;
+  updateCycleConfig: (params: {
+    cycleId: string;
+    periodLabel: string;
+    shortLabel: string;
+    quarter: string;
+    dueDate: string;
+  }) => ValidationResult;
+
+  // Gestión RR. HH. (evaluaciones con trazabilidad y pool de supervisores)
+  reopenEvaluationByHr: (params: {
+    cycleId: string;
+    collaboratorId: string;
+    target: 'self_assessment' | 'leader_review' | 'both';
+    reason: string;
+  }) => ValidationResult;
+  correctEvaluationByHr: (params: {
+    cycleId: string;
+    collaboratorId: string;
+    scaleAnswers?: Record<string, ScaleAnswerValue>;
+    textAnswers?: Record<string, string>;
+    exampleAnswers?: Record<string, string>;
+    generalFeedback?: string;
+    meetingNotes?: string;
+    meetingDate?: string;
+    improvementPlan?: ImprovementPlanItem[];
+    reason: string;
+  }) => ValidationResult;
+  toggleLeaderRoleByHr: (userId: string) => ValidationResult;
 }
 
 const BdcContext = createContext<BdcContextValue | null>(null);
@@ -242,7 +283,7 @@ function formatFriendlyFirestoreError(err: unknown): string {
     return 'Se alcanzó el límite diario gratuito de Firestore (plan Spark). Se restablece a las 00:00 (hora del Pacífico).';
   }
   if (lower.includes('permission') || lower.includes('insufficient')) {
-    return 'Permisos insuficientes en Firestore. Pegá el contenido de firestore.rules en Firebase Console (wohrxdbc-p1 → Firestore Database → Reglas → Publicar).';
+    return `Permisos insuficientes en Firestore. Pegá el contenido de firestore.rules en Firebase Console (${FIREBASE_PROJECT_ID} → Firestore Database → Reglas → Publicar).`;
   }
   if (lower.includes('offline') || lower.includes('network')) {
     return 'No se pudo conectar con Firestore. Verificá tu conexión a internet e intentá de nuevo.';
@@ -910,22 +951,27 @@ export const BdcProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const commitments = prev.commitments.map((c) =>
         c.id === commitmentId ? { ...c, progressStatus, progressNote, updatedAt: now } : c
       );
-      const actor = prev.users.find((u) => u.id === currentUserId);
-      const auditLog = makeAuditLog(
-        prev.users,
-        currentUserId ?? targetCmp?.collaboratorId ?? 'u_alvaro',
-        'commitment',
-        commitmentId,
-        'progress_update',
-        `${getAuditActorName(actor, currentUserId ?? '')} actualizó compromiso "${targetCmp?.description.slice(0, 40) ?? ''}" a ${progressStatus}.`,
-        targetCmp?.progressStatus,
-        progressStatus
-      );
+
+      const statusChanged = targetCmp ? targetCmp.progressStatus !== progressStatus : true;
+      let auditLog: AuditLog | undefined;
+      if (statusChanged) {
+        const actor = prev.users.find((u) => u.id === currentUserId);
+        auditLog = makeAuditLog(
+          prev.users,
+          currentUserId ?? targetCmp?.collaboratorId ?? 'u_alvaro',
+          'commitment',
+          commitmentId,
+          'progress_update',
+          `${getAuditActorName(actor, currentUserId ?? '')} actualizó compromiso "${targetCmp?.description.slice(0, 40) ?? ''}" a ${progressStatus}.`,
+          targetCmp?.progressStatus,
+          progressStatus
+        );
+      }
 
       setDb({
         ...prev,
         commitments,
-        auditLogs: [auditLog, ...prev.auditLogs].slice(0, 200),
+        auditLogs: auditLog ? [auditLog, ...prev.auditLogs].slice(0, 200) : prev.auditLogs,
       });
 
       runPersist(() =>
@@ -995,7 +1041,10 @@ export const BdcProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const createUser: BdcContextValue['createUser'] = useCallback(
     ({ name, email, title, area, roles, projects, mentorId }) => {
       const prev = dbRef.current;
+      const actorId = currentUserId ?? 'u_admin';
+      const actor = prev.users.find((u) => u.id === actorId);
       const validation = validateNewUserCreation({
+        actor,
         name,
         email,
         area,
@@ -1048,15 +1097,21 @@ export const BdcProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }));
 
       const mentor = prev.users.find((u) => u.id === mentorId);
-      const actorId = currentUserId ?? 'u_admin';
       const nextUsers = [...prev.users, newUser];
+      const actorName = getAuditActorName(nextUsers.find((u) => u.id === actorId), actorId);
+      const grantedAdmin = uniqueRoles.includes('admin');
+      const auditAction = grantedAdmin ? 'grant_admin' : 'create_user';
+      const auditSummary = grantedAdmin
+        ? `${actorName} creó a ${newUser.name} en ${area} y le asignó permisos de Admin delegado (${formatUserFunctions(newUser)}).`
+        : `${actorName} creó a ${newUser.name} en ${area} (${formatUserFunctions(newUser)}), líder asignado: ${mentor?.name ?? mentorId}.`;
+
       const auditLog = makeAuditLog(
         nextUsers,
         actorId,
         'user',
         newId,
-        'create_user',
-        `${getAuditActorName(nextUsers.find((u) => u.id === actorId), actorId)} creó a ${newUser.name} en ${area} (${formatUserFunctions(newUser)}), líder asignado: ${mentor?.name ?? mentorId}.`,
+        auditAction,
+        auditSummary,
         'Sin cuenta',
         `${newUser.name} · ${formatUserFunctions(newUser)} · Líder: ${mentor?.name ?? mentorId}`
       );
@@ -1084,10 +1139,44 @@ export const BdcProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   );
 
   const updateUserAccess: BdcContextValue['updateUserAccess'] = useCallback(
-    ({ userId, email, roles, area, projects, active }) => {
+    ({ userId, name, title, email, roles, area, projects, mentorId, active }) => {
       const prev = dbRef.current;
       const target = prev.users.find((u) => u.id === userId);
       if (!target) return { ok: false, error: 'Usuario no encontrado.' };
+
+      const nextName = name !== undefined ? name.trim() : target.name;
+      if (!nextName) {
+        return { ok: false, error: 'El nombre del colaborador no puede estar vacío.' };
+      }
+      if (nextName.length > 120) {
+        return { ok: false, error: 'El nombre no puede superar los 120 caracteres.' };
+      }
+
+      const nextTitle = title !== undefined ? title.trim() : target.title;
+      if (nextTitle.length > 120) {
+        return { ok: false, error: 'El cargo o puesto no puede superar los 120 caracteres.' };
+      }
+
+      const normalizedEmail = email !== undefined ? email.trim().toLowerCase() : target.email;
+      if (!normalizedEmail || !normalizedEmail.includes('@') || normalizedEmail.length > 200) {
+        return { ok: false, error: 'Ingresá un correo electrónico válido.' };
+      }
+      if (
+        normalizedEmail !== target.email.toLowerCase() &&
+        prev.users.some(
+          (u) => u.active && u.id !== userId && u.email.toLowerCase() === normalizedEmail
+        )
+      ) {
+        return {
+          ok: false,
+          error: `El correo ${normalizedEmail} ya está asignado a otra cuenta activa de Wohrx BDC.`,
+        };
+      }
+
+      const cleanedProjects = projects.map((p) => p.trim()).filter(Boolean);
+      if (cleanedProjects.length > 15) {
+        return { ok: false, error: 'Podés asignar como máximo 15 proyectos por colaborador.' };
+      }
 
       const actor = prev.users.find((u) => u.id === currentUserId);
       const validation = validateRoleChange({
@@ -1095,6 +1184,7 @@ export const BdcProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         targetUser: target,
         nextRoles: roles,
         mentorAssignments: prev.mentorAssignments,
+        nextMentorId: mentorId,
         allUsers: prev.users,
       });
       if (!validation.ok) return validation;
@@ -1111,44 +1201,126 @@ export const BdcProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         }
       }
 
-      const normalizedEmail = email !== undefined ? email.trim().toLowerCase() : target.email;
-      if (
-        normalizedEmail &&
-        normalizedEmail !== target.email.toLowerCase() &&
-        prev.users.some(
-          (u) => u.id !== userId && u.email.toLowerCase() === normalizedEmail
-        )
-      ) {
-        return {
-          ok: false,
-          error: `El correo ${normalizedEmail} ya está asignado a otra cuenta de Wohrx BDC.`,
-        };
-      }
-
       const uniqueRoles = Array.from(new Set(roles)) as RoleId[];
       const nextArea = target.allowLeaderOnly ? null : area;
+      const nameParts = nextName.split(/\s+/);
+      const nextInitials =
+        name !== undefined
+          ? (
+              (nameParts[0]?.[0] ?? '') + (nameParts[1]?.[0] ?? nameParts[0]?.[1] ?? '')
+            )
+              .toUpperCase()
+              .slice(0, 4) || target.avatarInitials
+          : target.avatarInitials;
 
       const updatedTarget: User = {
         ...target,
+        name: nextName,
+        title: nextTitle || 'Integrante de equipo',
         email: normalizedEmail,
         roles: uniqueRoles,
         area: nextArea,
-        projects,
+        projects: cleanedProjects,
+        avatarInitials: nextInitials,
         active,
       };
 
+      // Si se especificó un cambio de líder directo, validarlo y prepararlo en la misma operación
+      let nextMentorAssignments = prev.mentorAssignments;
+      let nextLeaderReviews = prev.leaderReviews;
+      let deactivatedAssignmentIds: string[] | undefined;
+      let createdAssignment: MentorAssignment | undefined;
+      let updatedReviews: LeaderReview[] | undefined;
+
+      const currentAssignment = prev.mentorAssignments.find(
+        (m) => m.collaboratorId === userId && m.active
+      );
+      const shouldUpdateMentor =
+        mentorId !== undefined &&
+        !target.allowLeaderOnly &&
+        uniqueRoles.includes('collaborator') &&
+        currentAssignment?.mentorId !== mentorId;
+
+      if (shouldUpdateMentor) {
+        const mentorUser = prev.users.find((u) => u.id === mentorId);
+        const mentorCheck = validateMentorAssignment({
+          collaborator: updatedTarget,
+          mentor: mentorUser,
+        });
+        if (!mentorCheck.ok) return mentorCheck;
+
+        const now = new Date().toISOString();
+        deactivatedAssignmentIds = prev.mentorAssignments
+          .filter((m) => m.collaboratorId === userId && m.active)
+          .map((m) => m.id);
+        const deactivated = prev.mentorAssignments.map((m) =>
+          m.collaboratorId === userId ? { ...m, active: false } : m
+        );
+        createdAssignment = {
+          id: `ma_${Date.now()}`,
+          collaboratorId: userId,
+          mentorId,
+          assignedAt: now.slice(0, 10),
+          active: true,
+        };
+        nextMentorAssignments = [...deactivated, createdAssignment];
+
+        const openSet = new Set(
+          prev.reviewCycles.filter((c) => c.status === 'abierto').map((c) => c.id)
+        );
+        const reviewChanges: LeaderReview[] = [];
+        nextLeaderReviews = prev.leaderReviews.map((lr) => {
+          if (lr.collaboratorId === userId && openSet.has(lr.cycleId)) {
+            const next = { ...lr, mentorId, updatedAt: now };
+            reviewChanges.push(next);
+            return next;
+          }
+          return lr;
+        });
+        updatedReviews = reviewChanges;
+      }
+
       const users = prev.users.map((u) => (u.id === userId ? updatedTarget : u));
       const actorId = currentUserId ?? 'u_admin';
-      const prevSummary = `${formatUserFunctions(target)} · ${target.area ?? 'Sin área'} · ${target.active ? 'Activo' : 'Inactivo'}`;
-      const nextSummary = `${formatUserFunctions(updatedTarget)} · ${updatedTarget.area ?? 'Sin área'} · ${updatedTarget.active ? 'Activo' : 'Inactivo'}`;
+      const actorName = getAuditActorName(users.find((u) => u.id === actorId), actorId);
+
+      const hadAdmin = target.roles.includes('admin');
+      const hasAdminNow = updatedTarget.roles.includes('admin');
+      const adminGranted = !hadAdmin && hasAdminNow;
+      const adminRevoked = hadAdmin && !hasAdminNow;
+      const rolesChanged =
+        target.roles.length !== updatedTarget.roles.length ||
+        target.roles.some((r) => !updatedTarget.roles.includes(r));
+
+      let auditAction = 'update';
+      let auditSummary = `${actorName} actualizó los datos de ${updatedTarget.name}.`;
+      let prevSummary = `${target.name} · ${target.title} · ${formatUserFunctions(target)} · ${target.area ?? 'Sin área'}`;
+      let nextSummary = `${updatedTarget.name} · ${updatedTarget.title} · ${formatUserFunctions(updatedTarget)} · ${updatedTarget.area ?? 'Sin área'}`;
+
+      if (adminGranted) {
+        auditAction = 'grant_admin';
+        auditSummary = `${actorName} asignó permisos de Admin delegado a ${updatedTarget.name}.`;
+        prevSummary = `${target.name} · ${formatUserFunctions(target)}`;
+        nextSummary = `${updatedTarget.name} · ${formatUserFunctions(updatedTarget)}`;
+      } else if (adminRevoked) {
+        auditAction = 'revoke_admin';
+        auditSummary = `${actorName} quitó los permisos de Admin delegado a ${updatedTarget.name}.`;
+        prevSummary = `${target.name} · ${formatUserFunctions(target)}`;
+        nextSummary = `${updatedTarget.name} · ${formatUserFunctions(updatedTarget)}`;
+      } else if (rolesChanged) {
+        auditAction = 'update_roles_permissions';
+        auditSummary = `${actorName} modificó las funciones y permisos de ${updatedTarget.name}.`;
+        prevSummary = `${target.name} · ${formatUserFunctions(target)}`;
+        nextSummary = `${updatedTarget.name} · ${formatUserFunctions(updatedTarget)}`;
+      }
 
       const auditLog = makeAuditLog(
         users,
         actorId,
         'user',
         userId,
-        'update_roles_permissions',
-        `${getAuditActorName(users.find((u) => u.id === actorId), actorId)} actualizó funciones/permisos de ${target.name}.`,
+        auditAction,
+        auditSummary,
         prevSummary,
         nextSummary
       );
@@ -1156,10 +1328,102 @@ export const BdcProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setDb({
         ...prev,
         users,
+        mentorAssignments: nextMentorAssignments,
+        leaderReviews: nextLeaderReviews,
         auditLogs: [auditLog, ...prev.auditLogs].slice(0, 200),
       });
 
-      runPersist(() => fsUpdateUserAccess({ user: updatedTarget, auditLog }));
+      runPersist(() =>
+        fsUpdateUserAccess({
+          user: updatedTarget,
+          deactivatedAssignmentIds,
+          nextAssignment: createdAssignment,
+          updatedReviews,
+          auditLog,
+        })
+      );
+
+      return { ok: true };
+    },
+    [currentUserId, runPersist]
+  );
+
+  const deleteUser: BdcContextValue['deleteUser'] = useCallback(
+    (userId) => {
+      const prev = dbRef.current;
+      const actorId = currentUserId ?? 'u_admin';
+      const actor = prev.users.find((u) => u.id === actorId);
+      if (!canDeleteCollaborators(actor)) {
+        return {
+          ok: false,
+          error: 'Solo el Administrador principal puede borrar colaboradores.',
+        };
+      }
+
+      const target = prev.users.find((u) => u.id === userId);
+      if (!target) return { ok: false, error: 'Colaborador no encontrado.' };
+      if (target.isSystemAccount) {
+        return {
+          ok: false,
+          error: 'No se puede eliminar la cuenta de sistema Administrador principal.',
+        };
+      }
+      if (!target.active) {
+        return { ok: false, error: `${target.name} ya fue eliminado anteriormente.` };
+      }
+
+      const activeReports = prev.mentorAssignments.filter(
+        (m) =>
+          m.active &&
+          m.mentorId === target.id &&
+          m.collaboratorId !== target.id &&
+          prev.users.some((u) => u.id === m.collaboratorId && u.active)
+      );
+      if (activeReports.length > 0) {
+        const names = activeReports
+          .map((m) => prev.users.find((u) => u.id === m.collaboratorId)?.name)
+          .filter(Boolean)
+          .join(', ');
+        return {
+          ok: false,
+          error: `No se puede borrar a ${target.name} porque lidera actualmente a ${activeReports.length} persona(s) (${names}). Reasigná su equipo antes.`,
+        };
+      }
+
+      const deactivatedUser: User = { ...target, active: false };
+      const deactivatedAssignmentIds = prev.mentorAssignments
+        .filter((m) => m.active && m.collaboratorId === userId)
+        .map((m) => m.id);
+      const nextAssignments = prev.mentorAssignments.map((m) =>
+        m.collaboratorId === userId ? { ...m, active: false } : m
+      );
+      const nextUsers = prev.users.map((u) => (u.id === userId ? deactivatedUser : u));
+
+      const auditLog = makeAuditLog(
+        prev.users,
+        actorId,
+        'user',
+        userId,
+        'delete_user',
+        `${getAuditActorName(actor, actorId)} eliminó a ${target.name} (${target.title || 'Sin cargo'}).`,
+        `${target.name} · ${target.area ?? 'Sin área'}`,
+        'Eliminado'
+      );
+
+      setDb({
+        ...prev,
+        users: nextUsers,
+        mentorAssignments: nextAssignments,
+        auditLogs: [auditLog, ...prev.auditLogs].slice(0, 200),
+      });
+
+      runPersist(() =>
+        fsDeactivateUser({
+          user: deactivatedUser,
+          deactivatedAssignmentIds,
+          auditLog,
+        })
+      );
 
       return { ok: true };
     },
@@ -1562,6 +1826,607 @@ export const BdcProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     [currentUserId, runPersist]
   );
 
+  const generateHrReportForAdmin: BdcContextValue['generateHrReportForAdmin'] = useCallback(
+    (partialPayload) => {
+      const prev = dbRef.current;
+      const author = prev.users.find((u) => u.id === currentUserId);
+      if (!author || !hasHrPermissions(author)) {
+        return {
+          ok: false,
+          error: 'Solo integrantes de RRHH y Operaciones pueden generar reportes para Administración.',
+        };
+      }
+
+      const now = new Date().toISOString();
+      const adminUser = prev.users.find((u) => u.isSystemAccount) ?? { id: 'u_admin' };
+      const scopeLabel =
+        partialPayload.scope === 'quarterly' ? 'Consolidado trimestral' : 'Reporte mensual';
+
+      const fullPayload: HrReportPayload = {
+        ...partialPayload,
+        generatedBy: author.name,
+        generatedAt: now,
+      };
+
+      const reportId = `hrrep_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`;
+      const reportNotification: AppNotification = {
+        id: reportId,
+        userId: adminUser.id,
+        type: 'hr_report',
+        title: `${scopeLabel} · ${partialPayload.periodLabel}`,
+        message:
+          partialPayload.executiveNote.trim() ||
+          `${author.name} generó el reporte agregado de ${partialPayload.periodLabel} (${partialPayload.overallParticipation}% participación).`,
+        emailSubject: `${author.name} · ${scopeLabel}`,
+        emailPreview: JSON.stringify(fullPayload),
+        read: false,
+        createdAt: now,
+        relatedCycleId: partialPayload.cycleId,
+        relatedUserId: author.id,
+      };
+
+      const auditLog = makeAuditLog(
+        prev.users,
+        author.id,
+        'hr_report',
+        reportId,
+        'generate_hr_report',
+        `${author.name} generó y envió a Administración el ${scopeLabel.toLowerCase()} de ${partialPayload.periodLabel}.`,
+        undefined,
+        `${partialPayload.overallParticipation}% participación · ${partialPayload.bdcWithCommitmentsRate}% BDC c/ acuerdos`
+      );
+
+      setDb({
+        ...prev,
+        notifications: [reportNotification, ...prev.notifications],
+        auditLogs: [auditLog, ...prev.auditLogs].slice(0, 200),
+      });
+
+      runPersist(() => fsCreateHrReport({ reportNotification, auditLog }));
+      return { ok: true };
+    },
+    [currentUserId, runPersist]
+  );
+
+  const updateCycleConfig: BdcContextValue['updateCycleConfig'] = useCallback(
+    ({ cycleId, periodLabel, shortLabel, quarter, dueDate }) => {
+      const prev = dbRef.current;
+      const target = prev.reviewCycles.find((c) => c.id === cycleId);
+      if (!target) return { ok: false, error: 'Ciclo no encontrado.' };
+
+      const cleanLabel = periodLabel.trim();
+      const cleanShort = shortLabel.trim();
+      const cleanQuarter = quarter.trim();
+      if (!cleanLabel || !cleanShort || !dueDate) {
+        return {
+          ok: false,
+          error: 'Completá nombre del período, etiqueta corta y fecha límite.',
+        };
+      }
+
+      const nextCycle: ReviewCycle = {
+        ...target,
+        periodLabel: cleanLabel,
+        shortLabel: cleanShort,
+        quarter: cleanQuarter || target.quarter,
+        dueDate,
+      };
+      const reviewCycles = prev.reviewCycles.map((c) => (c.id === cycleId ? nextCycle : c));
+      const actorId = currentUserId ?? 'u_admin';
+      const auditLog = makeAuditLog(
+        prev.users,
+        actorId,
+        'review_cycle',
+        cycleId,
+        'update_cycle_config',
+        `${getAuditActorName(prev.users.find((u) => u.id === actorId), actorId)} actualizó configuración del ciclo ${cleanLabel} (límite ${dueDate}).`.slice(0, 950),
+        `${target.periodLabel} (${target.shortLabel}) · ${target.quarter} · ${target.dueDate}`,
+        `${cleanLabel} (${cleanShort}) · ${nextCycle.quarter} · ${dueDate}`
+      );
+
+      setDb({
+        ...prev,
+        reviewCycles,
+        auditLogs: [auditLog, ...prev.auditLogs].slice(0, 200),
+      });
+
+      runPersist(() =>
+        fsUpdateReviewCycle({
+          cycleId,
+          updates: {
+            periodLabel: cleanLabel,
+            shortLabel: cleanShort,
+            quarter: nextCycle.quarter,
+            dueDate,
+          },
+          auditLog,
+        })
+      );
+      return { ok: true };
+    },
+    [currentUserId, runPersist]
+  );
+
+  const reopenEvaluationByHr: BdcContextValue['reopenEvaluationByHr'] = useCallback(
+    ({ cycleId, collaboratorId, target, reason }) => {
+      const prev = dbRef.current;
+      const actorId = currentUserId ?? '';
+      const actor = prev.users.find((u) => u.id === actorId);
+      if (!actor || !hasHrPermissions(actor)) {
+        return {
+          ok: false,
+          error: 'Solo integrantes de RRHH y Operaciones pueden reabrir evaluaciones.',
+        };
+      }
+      const cleanReason = reason.trim();
+      if (cleanReason.length < 5) {
+        return {
+          ok: false,
+          error: 'Ingresá un motivo detallado (al menos 5 caracteres) para dejar constancia en auditoría.',
+        };
+      }
+
+      const collab = prev.users.find((u) => u.id === collaboratorId);
+      const cycle = prev.reviewCycles.find((c) => c.id === cycleId);
+      if (!collab || !cycle) {
+        return { ok: false, error: 'Colaborador o ciclo no encontrado.' };
+      }
+
+      const now = new Date().toISOString();
+      const mentorId =
+        prev.mentorAssignments.find((m) => m.collaboratorId === collaboratorId && m.active)
+          ?.mentorId ?? 'u_alvaro';
+
+      const existingSaIdx = prev.selfAssessments.findIndex(
+        (s) => s.cycleId === cycleId && s.userId === collaboratorId
+      );
+      const existingSa = existingSaIdx >= 0 ? prev.selfAssessments[existingSaIdx] : undefined;
+
+      const existingLrIdx = prev.leaderReviews.findIndex(
+        (r) => r.cycleId === cycleId && r.collaboratorId === collaboratorId
+      );
+      const existingLr = existingLrIdx >= 0 ? prev.leaderReviews[existingLrIdx] : undefined;
+
+      let nextSa: SelfAssessment | undefined;
+      let nextLr: LeaderReview | undefined;
+      const notifications: AppNotification[] = [];
+
+      const reopenSa = target === 'self_assessment' || target === 'both';
+      const reopenLr = target === 'leader_review' || target === 'both';
+
+      if (reopenSa && existingSa) {
+        nextSa = {
+          ...existingSa,
+          status: 'borrador',
+          updatedAt: now,
+        };
+      }
+
+      const prevLrStatus = existingLr?.bdcStatus ?? (existingSa?.status === 'enviada' ? 'autoevaluacion_enviada' : 'abierto');
+      const nextLrStatus: BdcStatus = reopenSa
+        ? 'abierto'
+        : existingSa?.status === 'enviada'
+          ? 'autoevaluacion_enviada'
+          : 'abierto';
+
+      if (existingLr) {
+        nextLr = {
+          ...existingLr,
+          bdcStatus: nextLrStatus,
+          closedAt: undefined,
+          updatedAt: now,
+        };
+      } else if (reopenLr || reopenSa) {
+        nextLr = {
+          id: `lr_${cycleId}_${collaboratorId}`,
+          cycleId,
+          collaboratorId,
+          mentorId,
+          dimensionRatings: {},
+          generalFeedback: '',
+          meetingNotes: '',
+          improvementPlan: [],
+          bdcStatus: nextLrStatus,
+          updatedAt: now,
+        };
+      }
+
+      if (reopenSa) {
+        notifications.push({
+          id: `not_hr_reopen_sa_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+          userId: collaboratorId,
+          type: 'reminder',
+          title: `RR. HH. reabrió tu autoevaluación (${cycle.shortLabel})`,
+          message: `Motivo: ${cleanReason}. Podés volver a editar y reenviar tu autoevaluación.`,
+          emailSubject: `[Wohrx BDC] Autoevaluación reabierta: ${cycle.periodLabel}`,
+          emailPreview: `Hola ${collab.name.split(' ')[0]}, RR. HH. reabrió tu autoevaluación de ${cycle.periodLabel}. Motivo: ${cleanReason}.`,
+          read: false,
+          createdAt: now,
+          relatedCycleId: cycleId,
+          relatedUserId: actor.id,
+        });
+      }
+
+      if (reopenLr) {
+        notifications.push({
+          id: `not_hr_reopen_lr_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+          userId: mentorId,
+          type: 'review_ready',
+          title: `RR. HH. reabrió la evaluación de ${collab.name} (${cycle.shortLabel})`,
+          message: `Motivo: ${cleanReason}. La instancia quedó habilitada nuevamente para revisión del supervisor.`,
+          emailSubject: `[Wohrx BDC] Evaluación reabierta: ${collab.name}`,
+          emailPreview: `RR. HH. reabrió la revisión de ${collab.name} en ${cycle.periodLabel}. Motivo: ${cleanReason}.`,
+          read: false,
+          createdAt: now,
+          relatedCycleId: cycleId,
+          relatedUserId: collaboratorId,
+        });
+      }
+
+      const targetLabel =
+        target === 'both'
+          ? 'Autoevaluación + Revisión del supervisor'
+          : target === 'self_assessment'
+            ? 'Autoevaluación'
+            : 'Revisión del supervisor';
+
+      const prevDesc = `Auto: ${existingSa?.status ?? 'abierto'} · BDC: ${prevLrStatus}`;
+      const nextDesc = `Auto: ${nextSa?.status ?? existingSa?.status ?? 'abierto'} · BDC: ${nextLrStatus}`;
+      const summary = `${actor.name} reabrió (${targetLabel}) de ${collab.name} en ${cycle.periodLabel}. Motivo: ${cleanReason}`.slice(
+        0,
+        950
+      );
+
+      const auditLog = makeAuditLog(
+        prev.users,
+        actor.id,
+        reopenSa ? 'self_assessment' : 'leader_review',
+        reopenSa && existingSa ? existingSa.id : (nextLr?.id ?? `lr_${cycleId}_${collaboratorId}`),
+        'hr_reopen_evaluation',
+        summary,
+        prevDesc.slice(0, 400),
+        nextDesc.slice(0, 400)
+      );
+
+      const selfAssessments = nextSa
+        ? prev.selfAssessments.map((s, i) => (i === existingSaIdx ? nextSa! : s))
+        : prev.selfAssessments;
+      const leaderReviews = nextLr
+        ? existingLrIdx >= 0
+          ? prev.leaderReviews.map((r, i) => (i === existingLrIdx ? nextLr! : r))
+          : [...prev.leaderReviews, nextLr]
+        : prev.leaderReviews;
+
+      setDb({
+        ...prev,
+        selfAssessments,
+        leaderReviews,
+        notifications: [...notifications, ...prev.notifications],
+        auditLogs: [auditLog, ...prev.auditLogs].slice(0, 200),
+      });
+
+      runPersist(() =>
+        fsHrUpdateEvaluation({
+          assessment: nextSa,
+          mentorId,
+          leaderReview: nextLr,
+          notifications,
+          auditLog,
+        })
+      );
+
+      return { ok: true };
+    },
+    [currentUserId, runPersist]
+  );
+
+  const correctEvaluationByHr: BdcContextValue['correctEvaluationByHr'] = useCallback(
+    ({
+      cycleId,
+      collaboratorId,
+      scaleAnswers,
+      textAnswers,
+      exampleAnswers,
+      generalFeedback,
+      meetingNotes,
+      meetingDate,
+      improvementPlan,
+      reason,
+    }) => {
+      const prev = dbRef.current;
+      const actorId = currentUserId ?? '';
+      const actor = prev.users.find((u) => u.id === actorId);
+      if (!actor || !hasHrPermissions(actor)) {
+        return {
+          ok: false,
+          error: 'Solo integrantes de RRHH y Operaciones pueden corregir evaluaciones.',
+        };
+      }
+      const cleanReason = reason.trim();
+      if (cleanReason.length < 5) {
+        return {
+          ok: false,
+          error: 'El motivo de la corrección es obligatorio (mínimo 5 caracteres) para registrar el historial.',
+        };
+      }
+
+      const collab = prev.users.find((u) => u.id === collaboratorId);
+      const cycle = prev.reviewCycles.find((c) => c.id === cycleId);
+      if (!collab || !cycle) {
+        return { ok: false, error: 'Colaborador o ciclo no encontrado.' };
+      }
+
+      const tpl =
+        prev.formTemplates.find((t) => t.id === cycle.formTemplateId) ??
+        prev.formTemplates.find((t) => t.active) ??
+        prev.formTemplates[0];
+      const mentorId =
+        prev.mentorAssignments.find((m) => m.collaboratorId === collaboratorId && m.active)
+          ?.mentorId ?? 'u_alvaro';
+      const now = new Date().toISOString();
+
+      const existingSaIdx = prev.selfAssessments.findIndex(
+        (s) => s.cycleId === cycleId && s.userId === collaboratorId
+      );
+      const existingSa = existingSaIdx >= 0 ? prev.selfAssessments[existingSaIdx] : undefined;
+      const existingLrIdx = prev.leaderReviews.findIndex(
+        (r) => r.cycleId === cycleId && r.collaboratorId === collaboratorId
+      );
+      const existingLr = existingLrIdx >= 0 ? prev.leaderReviews[existingLrIdx] : undefined;
+
+      const prevChunks: string[] = [];
+      const nextChunks: string[] = [];
+      let nextSa: SelfAssessment | undefined;
+      let nextLr: LeaderReview | undefined;
+      let editedSelf = false;
+      let editedLeader = false;
+
+      if (existingSa && (scaleAnswers || textAnswers || exampleAnswers)) {
+        const mergedScales = scaleAnswers ?? existingSa.scaleAnswers;
+        const mergedTexts = textAnswers ?? existingSa.textAnswers;
+        const mergedExamples = exampleAnswers ?? existingSa.exampleAnswers;
+
+        for (const q of tpl.questions) {
+          if (q.dimension === 'Bienestar') continue;
+          if (scaleAnswers && existingSa.scaleAnswers[q.id] !== mergedScales[q.id]) {
+            editedSelf = true;
+            prevChunks.push(`${q.id}: ${existingSa.scaleAnswers[q.id] ?? '—'}`);
+            nextChunks.push(`${q.id}: ${mergedScales[q.id] ?? '—'}`);
+          }
+          if (
+            textAnswers &&
+            (existingSa.textAnswers[q.id] ?? '').trim() !== (mergedTexts[q.id] ?? '').trim()
+          ) {
+            editedSelf = true;
+            prevChunks.push(
+              `${q.id}: "${(existingSa.textAnswers[q.id] ?? '').slice(0, 45) || 'vacío'}"`
+            );
+            nextChunks.push(
+              `${q.id}: "${(mergedTexts[q.id] ?? '').slice(0, 45) || 'vacío'}"`
+            );
+          }
+          if (
+            exampleAnswers &&
+            (existingSa.exampleAnswers[q.id] ?? '').trim() !== (mergedExamples[q.id] ?? '').trim()
+          ) {
+            editedSelf = true;
+            prevChunks.push(`${q.id}(ej): "${(existingSa.exampleAnswers[q.id] ?? '').slice(0, 35) || 'vacío'}"`);
+            nextChunks.push(`${q.id}(ej): "${(mergedExamples[q.id] ?? '').slice(0, 35) || 'vacío'}"`);
+          }
+        }
+
+        if (editedSelf) {
+          nextSa = {
+            ...existingSa,
+            scaleAnswers: mergedScales,
+            textAnswers: mergedTexts,
+            exampleAnswers: mergedExamples,
+            dimensionAverages: computeDimensionAverages(mergedScales, tpl),
+            updatedAt: now,
+          };
+        }
+      }
+
+      if (
+        generalFeedback !== undefined ||
+        meetingNotes !== undefined ||
+        meetingDate !== undefined ||
+        improvementPlan !== undefined
+      ) {
+        const baseLr: LeaderReview = existingLr ?? {
+          id: `lr_${cycleId}_${collaboratorId}`,
+          cycleId,
+          collaboratorId,
+          mentorId,
+          dimensionRatings: {},
+          generalFeedback: '',
+          meetingNotes: '',
+          improvementPlan: [],
+          bdcStatus: existingSa?.status === 'enviada' ? 'autoevaluacion_enviada' : 'abierto',
+          updatedAt: now,
+        };
+
+        if (
+          generalFeedback !== undefined &&
+          generalFeedback.trim() !== baseLr.generalFeedback.trim()
+        ) {
+          editedLeader = true;
+          prevChunks.push(`Devolución: "${baseLr.generalFeedback.slice(0, 50) || 'vacía'}"`);
+          nextChunks.push(`Devolución: "${generalFeedback.trim().slice(0, 50) || 'vacía'}"`);
+        }
+        if (meetingNotes !== undefined && meetingNotes.trim() !== baseLr.meetingNotes.trim()) {
+          editedLeader = true;
+          prevChunks.push(`Acuerdos: "${baseLr.meetingNotes.slice(0, 50) || 'vacío'}"`);
+          nextChunks.push(`Acuerdos: "${meetingNotes.trim().slice(0, 50) || 'vacío'}"`);
+        }
+        if (meetingDate !== undefined && meetingDate !== (baseLr.meetingDate ?? '')) {
+          editedLeader = true;
+          prevChunks.push(`Fecha reunión: ${baseLr.meetingDate || 'sin fecha'}`);
+          nextChunks.push(`Fecha reunión: ${meetingDate || 'sin fecha'}`);
+        }
+        if (
+          improvementPlan !== undefined &&
+          JSON.stringify(improvementPlan) !== JSON.stringify(baseLr.improvementPlan)
+        ) {
+          editedLeader = true;
+          prevChunks.push(`Plan mejora: ${baseLr.improvementPlan.length} ítem(s)`);
+          nextChunks.push(`Plan mejora: ${improvementPlan.length} ítem(s)`);
+        }
+
+        if (editedLeader) {
+          nextLr = {
+            ...baseLr,
+            generalFeedback: generalFeedback !== undefined ? generalFeedback : baseLr.generalFeedback,
+            meetingNotes: meetingNotes !== undefined ? meetingNotes : baseLr.meetingNotes,
+            meetingDate: meetingDate !== undefined ? meetingDate || undefined : baseLr.meetingDate,
+            improvementPlan: improvementPlan !== undefined ? improvementPlan : baseLr.improvementPlan,
+            updatedAt: now,
+          };
+        }
+      }
+
+      if (!editedSelf && !editedLeader) {
+        return {
+          ok: false,
+          error: 'No detectamos cambios en las respuestas o comentarios para registrar.',
+        };
+      }
+
+      const entityType: AuditLog['entityType'] = editedSelf ? 'self_assessment' : 'leader_review';
+      const entityId =
+        editedSelf && nextSa
+          ? nextSa.id
+          : nextLr?.id ?? `lr_${cycleId}_${collaboratorId}`;
+      const action = editedSelf ? 'hr_correct_self_assessment' : 'hr_correct_leader_review';
+
+      const prevValueStr = prevChunks.join(' | ').slice(0, 450);
+      const nextValueStr = nextChunks.join(' | ').slice(0, 450);
+      const summary = `${actor.name} corrigió ${
+        editedSelf && editedLeader
+          ? 'autoevaluación y revisión del supervisor'
+          : editedSelf
+            ? 'respuestas de autoevaluación'
+            : 'evaluación del supervisor'
+      } de ${collab.name} (${cycle.periodLabel}). Motivo: ${cleanReason}`.slice(0, 950);
+
+      const auditLog = makeAuditLog(
+        prev.users,
+        actor.id,
+        entityType,
+        entityId,
+        action,
+        summary,
+        prevValueStr,
+        nextValueStr
+      );
+
+      const selfAssessments = nextSa
+        ? prev.selfAssessments.map((s, i) => (i === existingSaIdx ? nextSa! : s))
+        : prev.selfAssessments;
+      const leaderReviews = nextLr
+        ? existingLrIdx >= 0
+          ? prev.leaderReviews.map((r, i) => (i === existingLrIdx ? nextLr! : r))
+          : [...prev.leaderReviews, nextLr]
+        : prev.leaderReviews;
+
+      setDb({
+        ...prev,
+        selfAssessments,
+        leaderReviews,
+        auditLogs: [auditLog, ...prev.auditLogs].slice(0, 200),
+      });
+
+      runPersist(() =>
+        fsHrUpdateEvaluation({
+          assessment: nextSa,
+          mentorId,
+          leaderReview: nextLr,
+          auditLog,
+        })
+      );
+
+      return { ok: true };
+    },
+    [currentUserId, runPersist]
+  );
+
+  const toggleLeaderRoleByHr: BdcContextValue['toggleLeaderRoleByHr'] = useCallback(
+    (userId) => {
+      const prev = dbRef.current;
+      const actorId = currentUserId ?? '';
+      const actor = prev.users.find((u) => u.id === actorId);
+      if (!actor || (!hasHrPermissions(actor) && !actor.roles.includes('admin'))) {
+        return {
+          ok: false,
+          error: 'No tenés permisos para habilitar o deshabilitar supervisores.',
+        };
+      }
+      const target = prev.users.find((u) => u.id === userId);
+      if (!target || target.isSystemAccount || !target.active) {
+        return { ok: false, error: 'Integrante no disponible.' };
+      }
+      if (target.allowLeaderOnly) {
+        return {
+          ok: false,
+          error: `${target.name} es un perfil exclusivo de Líder y debe conservar ese rol.`,
+        };
+      }
+
+      const currentlyLeader = target.roles.includes('leader');
+      const nextRoles: RoleId[] = currentlyLeader
+        ? target.roles.filter((r) => r !== 'leader')
+        : [...target.roles, 'leader'];
+
+      const validation = validateRoleChange({
+        actor:
+          target.roles.includes('admin') && !actor.isSystemAccount
+            ? prev.users.find((u) => u.isSystemAccount)
+            : actor,
+        targetUser: target,
+        nextRoles,
+        mentorAssignments: prev.mentorAssignments,
+        allUsers: prev.users,
+      });
+      if (!validation.ok) return validation;
+
+      const updatedTarget: User = {
+        ...target,
+        roles: Array.from(new Set(nextRoles)) as RoleId[],
+      };
+      const users = prev.users.map((u) => (u.id === userId ? updatedTarget : u));
+
+      const auditLog = makeAuditLog(
+        users,
+        actor.id,
+        'user',
+        userId,
+        'hr_toggle_leader',
+        `${actor.name} ${currentlyLeader ? 'deshabilitó como supervisor (Líder) a' : 'habilitó como supervisor (Líder) a'} ${target.name}.`.slice(
+          0,
+          950
+        ),
+        formatUserFunctions(target),
+        formatUserFunctions(updatedTarget)
+      );
+
+      setDb({
+        ...prev,
+        users,
+        auditLogs: [auditLog, ...prev.auditLogs].slice(0, 200),
+      });
+
+      runPersist(() =>
+        fsUpdateUserAccess({
+          user: updatedTarget,
+          auditLog,
+        })
+      );
+
+      return { ok: true };
+    },
+    [currentUserId, runPersist]
+  );
+
   const value: BdcContextValue = {
     db,
     currentUser,
@@ -1587,8 +2452,10 @@ export const BdcProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     markNotificationRead,
     markAllNotificationsRead,
     sendReminderNotification,
+    generateHrReportForAdmin,
     createUser,
     updateUserAccess,
+    deleteUser,
     assignMentor,
     createFormTemplateVersion,
     updateScale,
@@ -1596,6 +2463,10 @@ export const BdcProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     generateEvaluationsForCycle,
     toggleCycleStatus,
     updateCycleDueDate,
+    updateCycleConfig,
+    reopenEvaluationByHr,
+    correctEvaluationByHr,
+    toggleLeaderRoleByHr,
   };
 
   return <BdcContext.Provider value={value}>{children}</BdcContext.Provider>;

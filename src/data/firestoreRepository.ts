@@ -477,7 +477,7 @@ export async function fsUpdateCommitmentProgress(
   progressStatus: Commitment['progressStatus'],
   progressNote: string,
   updatedAt: string,
-  auditLog: AuditLog
+  auditLog?: AuditLog
 ): Promise<void> {
   const batch = writeBatch(db);
   batch.update(doc(db, 'commitments', commitmentId), {
@@ -485,7 +485,9 @@ export async function fsUpdateCommitmentProgress(
     progressNote,
     updatedAt,
   });
-  batch.set(doc(db, 'audit_logs', auditLog.id), stripUndefined({ ...auditLog }));
+  if (auditLog) {
+    batch.set(doc(db, 'audit_logs', auditLog.id), stripUndefined({ ...auditLog }));
+  }
   try {
     await batch.commit();
   } catch (error) {
@@ -522,6 +524,24 @@ export async function fsCreateNotification(notif: AppNotification): Promise<void
   }
 }
 
+export async function fsCreateHrReport(params: {
+  reportNotification: AppNotification;
+  auditLog: AuditLog;
+}): Promise<void> {
+  const { reportNotification, auditLog } = params;
+  const batch = writeBatch(db);
+  batch.set(
+    doc(db, 'notifications', reportNotification.id),
+    stripUndefined({ ...reportNotification })
+  );
+  batch.set(doc(db, 'audit_logs', auditLog.id), stripUndefined({ ...auditLog }));
+  try {
+    await batch.commit();
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, `notifications/${reportNotification.id}`);
+  }
+}
+
 export async function fsCreateUser(params: {
   user: User;
   mentorAssignment: MentorAssignment;
@@ -551,13 +571,54 @@ export async function fsCreateUser(params: {
 
 export async function fsUpdateUserAccess(params: {
   user: User;
+  deactivatedAssignmentIds?: string[];
+  nextAssignment?: MentorAssignment;
+  updatedReviews?: LeaderReview[];
   auditLog: AuditLog;
 }): Promise<void> {
-  const { user, auditLog } = params;
+  const { user, deactivatedAssignmentIds, nextAssignment, updatedReviews, auditLog } = params;
   const now = new Date().toISOString();
   const batch = writeBatch(db);
 
   batch.set(doc(db, 'users', user.id), stripUndefined({ ...user, updatedAt: now }));
+  if (deactivatedAssignmentIds) {
+    for (const id of deactivatedAssignmentIds) {
+      batch.update(doc(db, 'mentor_assignments', id), { active: false });
+    }
+  }
+  if (nextAssignment) {
+    batch.set(
+      doc(db, 'mentor_assignments', nextAssignment.id),
+      stripUndefined({ ...nextAssignment })
+    );
+  }
+  if (updatedReviews) {
+    for (const lr of updatedReviews) {
+      batch.set(doc(db, 'leader_reviews', lr.id), stripUndefined({ ...lr }));
+    }
+  }
+  batch.set(doc(db, 'audit_logs', auditLog.id), stripUndefined({ ...auditLog }));
+
+  try {
+    await batch.commit();
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, `users/${user.id}`);
+  }
+}
+
+export async function fsDeactivateUser(params: {
+  user: User;
+  deactivatedAssignmentIds: string[];
+  auditLog: AuditLog;
+}): Promise<void> {
+  const { user, deactivatedAssignmentIds, auditLog } = params;
+  const now = new Date().toISOString();
+  const batch = writeBatch(db);
+
+  batch.set(doc(db, 'users', user.id), stripUndefined({ ...user, active: false, updatedAt: now }));
+  for (const id of deactivatedAssignmentIds) {
+    batch.update(doc(db, 'mentor_assignments', id), { active: false });
+  }
   batch.set(doc(db, 'audit_logs', auditLog.id), stripUndefined({ ...auditLog }));
 
   try {
@@ -677,7 +738,9 @@ export async function fsGenerateCycleEvaluations(params: {
 
 export async function fsUpdateReviewCycle(params: {
   cycleId: string;
-  updates: Partial<Pick<ReviewCycle, 'status' | 'dueDate'>>;
+  updates: Partial<
+    Pick<ReviewCycle, 'status' | 'dueDate' | 'periodLabel' | 'shortLabel' | 'quarter'>
+  >;
   auditLog: AuditLog;
 }): Promise<void> {
   const { cycleId, updates, auditLog } = params;
@@ -688,5 +751,55 @@ export async function fsUpdateReviewCycle(params: {
     await batch.commit();
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, `review_cycles/${cycleId}`);
+  }
+}
+
+export async function fsHrUpdateEvaluation(params: {
+  assessment?: SelfAssessment;
+  mentorId?: string;
+  leaderReview?: LeaderReview;
+  notifications?: AppNotification[];
+  auditLog: AuditLog;
+}): Promise<void> {
+  const { assessment, mentorId, leaderReview, notifications, auditLog } = params;
+  const batch = writeBatch(db);
+
+  if (assessment) {
+    batch.set(
+      doc(db, 'self_assessments', assessment.id),
+      stripUndefined({
+        ...assessment,
+        mentorId: mentorId ?? leaderReview?.mentorId ?? 'u_alvaro',
+      })
+    );
+  }
+
+  if (leaderReview) {
+    batch.set(
+      doc(db, 'leader_reviews', leaderReview.id),
+      stripUndefined({ ...leaderReview })
+    );
+  }
+
+  if (notifications) {
+    for (const notif of notifications) {
+      batch.set(doc(db, 'notifications', notif.id), stripUndefined({ ...notif }));
+    }
+  }
+
+  batch.set(doc(db, 'audit_logs', auditLog.id), stripUndefined({ ...auditLog }));
+
+  try {
+    await batch.commit();
+  } catch (error) {
+    handleFirestoreError(
+      error,
+      OperationType.WRITE,
+      assessment
+        ? `self_assessments/${assessment.id}`
+        : leaderReview
+          ? `leader_reviews/${leaderReview.id}`
+          : `audit_logs/${auditLog.id}`
+    );
   }
 }

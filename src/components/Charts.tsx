@@ -3,11 +3,11 @@ import { DimensionKey } from '../types/bdc';
 import { DIMENSION_LABELS, DIMENSION_ORDER, DIMENSION_SHORT_LABELS } from '../utils/calculations';
 
 const DIM_COLORS: Record<DimensionKey, string> = {
-  resultados_calidad: '#0f766e',
-  responsabilidad_autonomia: '#0369a1',
-  colaboracion_comunicacion: '#4338ca',
-  proactividad_aprendizaje: '#b45309',
-  valores_cultura: '#334155',
+  resultados_calidad: '#0b4da2',
+  responsabilidad_autonomia: '#0f2a5c',
+  colaboracion_comunicacion: '#e11d74',
+  proactividad_aprendizaje: '#3b82f6',
+  valores_cultura: '#475569',
 };
 
 interface LineChartProps {
@@ -247,8 +247,8 @@ export const DimensionRadarChart: React.FC<RadarChartProps> = ({ selfValues, lea
         {selfPoly && (
           <polygon
             points={selfPoly}
-            fill={hasLeader ? 'rgba(100, 116, 139, 0.16)' : 'rgba(15, 118, 110, 0.18)'}
-            stroke={hasLeader ? '#64748b' : '#0f766e'}
+            fill={hasLeader ? 'rgba(100, 116, 139, 0.16)' : 'rgba(11, 77, 162, 0.18)'}
+            stroke={hasLeader ? '#64748b' : '#0b4da2'}
             strokeWidth={hasLeader ? 1.75 : 2.2}
           />
         )}
@@ -256,8 +256,8 @@ export const DimensionRadarChart: React.FC<RadarChartProps> = ({ selfValues, lea
         {leaderPoly && (
           <polygon
             points={leaderPoly}
-            fill="rgba(15, 118, 110, 0.2)"
-            stroke="#0f766e"
+            fill="rgba(11, 77, 162, 0.2)"
+            stroke="#0b4da2"
             strokeWidth={2.2}
           />
         )}

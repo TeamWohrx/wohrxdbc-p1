@@ -442,3 +442,416 @@ export function formatTimeOnly(isoDate?: string): string {
   if (Number.isNaN(d.getTime())) return '';
   return d.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
 }
+
+export type HrScopeReportType = 'individual' | 'team' | 'department' | 'organization';
+
+export interface HrReportCompetencyRow {
+  dimension: DimensionKey;
+  label: string;
+  average: number | null;
+  previousAverage: number | null;
+  delta: number | null;
+  respondentCount: number;
+}
+
+export interface HrDetailedReport {
+  scope: HrScopeReportType;
+  scopeLabel: string;
+  targetLabel: string;
+  cycleId: string;
+  periodLabel: string;
+  previousPeriodLabel?: string;
+  generatedAt: string;
+  results: {
+    participantCount: number;
+    submittedCount: number;
+    submissionRate: number;
+    closedBdcCount: number;
+    closedRate: number;
+    objectivesTotal: number;
+    objectivesCompleted: number;
+    objectivesCompletedRate: number;
+    commitmentsTotal: number;
+    commitmentsCompleted: number;
+    commitmentsCompletedRate: number;
+  };
+  competencies: HrReportCompetencyRow[];
+  strengths: {
+    topDimensions: Array<{ dimension: DimensionKey; label: string; average: number }>;
+    topQuestions: Array<{ questionId: string; text: string; dimensionLabel: string; average: number }>;
+    leaderHighlights: Array<{ collaboratorName: string; text: string }>;
+  };
+  improvements: {
+    lowDimensions: Array<{ dimension: DimensionKey; label: string; average: number }>;
+    lowQuestions: Array<{ questionId: string; text: string; dimensionLabel: string; average: number }>;
+    improvementPlans: Array<{
+      collaboratorName: string;
+      dimension: DimensionKey;
+      aspectToImprove: string;
+      expectedResult: string;
+      reviewDate: string;
+    }>;
+    pendingCommitments: Array<{
+      collaboratorName: string;
+      description: string;
+      statusLabel: string;
+      dueDate: string;
+    }>;
+  };
+  evolution: Array<{
+    cycleId: string;
+    periodLabel: string;
+    shortLabel: string;
+    values: Partial<Record<DimensionKey, number>>;
+  }>;
+  memberSummaries: Array<{
+    userId: string;
+    userName: string;
+    area: string;
+    mentorName: string;
+    selfStatus: 'abierto' | 'borrador' | 'enviada';
+    bdcStatus: BdcStatus;
+    overallAverage: number | null;
+    dimensionAverages: Partial<Record<DimensionKey, number>>;
+  }>;
+}
+
+export function computeHrScopeReport(params: {
+  scope: HrScopeReportType;
+  targetId?: string;
+  cycleId: string;
+  users: User[];
+  mentorAssignments: Array<{ collaboratorId: string; mentorId: string; active: boolean }>;
+  cycles: ReviewCycle[];
+  templates: FormTemplate[];
+  selfAssessments: SelfAssessment[];
+  leaderReviews: LeaderReview[];
+  objectives: Objective[];
+  commitments: Commitment[];
+}): HrDetailedReport {
+  const {
+    scope,
+    targetId,
+    cycleId,
+    users,
+    mentorAssignments,
+    cycles,
+    templates,
+    selfAssessments,
+    leaderReviews,
+    objectives,
+    commitments,
+  } = params;
+
+  const sortedCycles = getSortedCycles(cycles);
+  const selectedCycle = sortedCycles.find((c) => c.id === cycleId) ?? sortedCycles[sortedCycles.length - 1];
+  const prevCycle = selectedCycle ? getPreviousCycle(sortedCycles, selectedCycle.id) : undefined;
+  const activeTpl =
+    templates.find((t) => t.id === selectedCycle?.formTemplateId) ??
+    templates.find((t) => t.active) ??
+    templates[0];
+
+  const evaluated = users.filter(
+    (u) => u.active && !u.isSystemAccount && u.roles.includes('collaborator')
+  );
+  const userMap = new Map(users.map((u) => [u.id, u]));
+  const activeMentorByCollab = new Map<string, string>();
+  for (const ma of mentorAssignments) {
+    if (ma.active) activeMentorByCollab.set(ma.collaboratorId, ma.mentorId);
+  }
+
+  let includedUsers: User[] = evaluated;
+  let scopeLabel = 'Organizacional';
+  let targetLabel = 'Toda la organización Wohrx';
+
+  if (scope === 'individual') {
+    scopeLabel = 'Individual';
+    const targetUser = evaluated.find((u) => u.id === targetId) ?? evaluated[0];
+    includedUsers = targetUser ? [targetUser] : [];
+    targetLabel = targetUser ? `${targetUser.name} (${targetUser.area ?? 'Sin área'})` : 'Sin colaborador';
+  } else if (scope === 'team') {
+    scopeLabel = 'Por equipo (Supervisor)';
+    const leaderUser = users.find((u) => u.id === targetId && u.active && !u.isSystemAccount);
+    const teamIds = new Set(
+      mentorAssignments
+        .filter((ma) => ma.active && ma.mentorId === leaderUser?.id)
+        .map((ma) => ma.collaboratorId)
+    );
+    includedUsers = evaluated.filter((u) => teamIds.has(u.id));
+    targetLabel = leaderUser ? `Equipo de ${leaderUser.name}` : 'Equipo sin supervisor seleccionado';
+  } else if (scope === 'department') {
+    scopeLabel = 'Por departamento (Área)';
+    const areaName = (ALL_AREAS.find((a) => a === targetId) ?? ALL_AREAS[0]) as AreaName;
+    includedUsers = evaluated.filter((u) => u.area === areaName);
+    targetLabel = areaName;
+  }
+
+  const includedIds = new Set(includedUsers.map((u) => u.id));
+  const participantCount = includedUsers.length;
+
+  const submittedInCycle = selfAssessments.filter(
+    (sa) => sa.cycleId === selectedCycle?.id && includedIds.has(sa.userId) && sa.status === 'enviada'
+  );
+  const submittedCount = submittedInCycle.length;
+  const submissionRate =
+    participantCount > 0 ? Math.round((submittedCount / participantCount) * 100) : 0;
+
+  const reviewsInCycle = leaderReviews.filter(
+    (lr) => lr.cycleId === selectedCycle?.id && includedIds.has(lr.collaboratorId)
+  );
+  const closedBdcCount = reviewsInCycle.filter(
+    (lr) => lr.bdcStatus === 'reunion_realizada' || lr.bdcStatus === 'cerrado'
+  ).length;
+  const closedRate =
+    participantCount > 0 ? Math.round((closedBdcCount / participantCount) * 100) : 0;
+
+  const scopedObjectives = objectives.filter((o) => includedIds.has(o.userId));
+  const objectivesTotal = scopedObjectives.length;
+  const objectivesCompleted = scopedObjectives.filter((o) => o.status === 'completado').length;
+  const objectivesCompletedRate =
+    objectivesTotal > 0 ? Math.round((objectivesCompleted / objectivesTotal) * 100) : 0;
+
+  const scopedCommitments = commitments.filter(
+    (c) =>
+      includedIds.has(c.collaboratorId) &&
+      c.progressStatus !== 'propuesto_colaborador' &&
+      (!selectedCycle || c.cycleId === selectedCycle.id || c.progressStatus !== 'cumplido')
+  );
+  const cycleOrActiveCommitments = commitments.filter(
+    (c) => includedIds.has(c.collaboratorId) && c.progressStatus !== 'propuesto_colaborador'
+  );
+  const commitmentsTotal = cycleOrActiveCommitments.length;
+  const commitmentsCompleted = cycleOrActiveCommitments.filter(
+    (c) => c.progressStatus === 'cumplido'
+  ).length;
+  const commitmentsCompletedRate =
+    commitmentsTotal > 0 ? Math.round((commitmentsCompleted / commitmentsTotal) * 100) : 0;
+
+  const computeDimStats = (targetCycleId: string | undefined) => {
+    const out: Record<DimensionKey, { avg: number | null; count: number }> = {
+      resultados_calidad: { avg: null, count: 0 },
+      responsabilidad_autonomia: { avg: null, count: 0 },
+      colaboracion_comunicacion: { avg: null, count: 0 },
+      proactividad_aprendizaje: { avg: null, count: 0 },
+      valores_cultura: { avg: null, count: 0 },
+    };
+    if (!targetCycleId) return out;
+    const sas = selfAssessments.filter(
+      (sa) => sa.cycleId === targetCycleId && includedIds.has(sa.userId) && sa.status === 'enviada'
+    );
+    for (const dim of DIMENSION_ORDER) {
+      const vals: number[] = [];
+      for (const sa of sas) {
+        const val = sa.dimensionAverages[dim];
+        if (typeof val === 'number') vals.push(val);
+      }
+      if (vals.length > 0) {
+        out[dim] = {
+          avg: Math.round((vals.reduce((a, b) => a + b, 0) / vals.length) * 10) / 10,
+          count: vals.length,
+        };
+      }
+    }
+    return out;
+  };
+
+  const currDims = computeDimStats(selectedCycle?.id);
+  const prevDims = computeDimStats(prevCycle?.id);
+
+  const competencies: HrReportCompetencyRow[] = DIMENSION_ORDER.map((dim) => {
+    const avg = currDims[dim].avg;
+    const previousAverage = prevDims[dim].avg;
+    const delta =
+      avg !== null && previousAverage !== null
+        ? Math.round((avg - previousAverage) * 10) / 10
+        : null;
+    return {
+      dimension: dim,
+      label: DIMENSION_LABELS[dim],
+      average: avg,
+      previousAverage,
+      delta,
+      respondentCount: currDims[dim].count,
+    };
+  });
+
+  // Fortalezas y oportunidades por pregunta (excluye Bienestar y Satisfacción)
+  const questionStats: Array<{
+    questionId: string;
+    text: string;
+    dimensionLabel: string;
+    average: number;
+  }> = [];
+  if (activeTpl && submittedInCycle.length > 0) {
+    for (const q of activeTpl.questions) {
+      if (!q.active || q.type !== 'escala' || !q.countsForPerformance) continue;
+      const vals: number[] = [];
+      for (const sa of submittedInCycle) {
+        const raw = sa.scaleAnswers[q.id];
+        if (typeof raw === 'number' && raw >= 1 && raw <= 5) {
+          vals.push(raw);
+        }
+      }
+      if (vals.length > 0) {
+        const avg = Math.round((vals.reduce((a, b) => a + b, 0) / vals.length) * 10) / 10;
+        questionStats.push({
+          questionId: q.id,
+          text: q.text,
+          dimensionLabel: q.dimension,
+          average: avg,
+        });
+      }
+    }
+  }
+
+  const validCompetencies = competencies.filter(
+    (c): c is HrReportCompetencyRow & { average: number } => c.average !== null
+  );
+  const highDims = validCompetencies
+    .filter((c) => c.average >= 4.0)
+    .sort((a, b) => b.average - a.average)
+    .map((c) => ({ dimension: c.dimension, label: c.label, average: c.average }));
+  const fallbackTopDims =
+    highDims.length > 0
+      ? highDims
+      : [...validCompetencies]
+          .sort((a, b) => b.average - a.average)
+          .slice(0, 2)
+          .map((c) => ({ dimension: c.dimension, label: c.label, average: c.average }));
+
+  const lowDims = validCompetencies
+    .filter((c) => c.average < 3.5)
+    .sort((a, b) => a.average - b.average)
+    .map((c) => ({ dimension: c.dimension, label: c.label, average: c.average }));
+  const fallbackLowDims =
+    lowDims.length > 0
+      ? lowDims
+      : [...validCompetencies]
+          .filter((c) => c.average < 4.2)
+          .sort((a, b) => a.average - b.average)
+          .slice(0, 2)
+          .map((c) => ({ dimension: c.dimension, label: c.label, average: c.average }));
+
+  const topQuestions = [...questionStats]
+    .filter((q) => q.average >= 4.0)
+    .sort((a, b) => b.average - a.average)
+    .slice(0, 4);
+
+  const lowQuestions = [...questionStats]
+    .filter((q) => q.average <= 3.3)
+    .sort((a, b) => a.average - b.average)
+    .slice(0, 4);
+
+  const leaderHighlights = reviewsInCycle
+    .filter((lr) => lr.generalFeedback.trim().length > 0)
+    .slice(0, 5)
+    .map((lr) => ({
+      collaboratorName: userMap.get(lr.collaboratorId)?.name ?? lr.collaboratorId,
+      text: lr.generalFeedback.trim(),
+    }));
+
+  const improvementPlans = reviewsInCycle.flatMap((lr) =>
+    lr.improvementPlan.map((item) => ({
+      collaboratorName: userMap.get(lr.collaboratorId)?.name ?? lr.collaboratorId,
+      dimension: item.dimension,
+      aspectToImprove: item.aspectToImprove,
+      expectedResult: item.expectedResult,
+      reviewDate: item.reviewDate,
+    }))
+  );
+
+  const pendingCommitments = scopedCommitments
+    .filter((c) => c.progressStatus !== 'cumplido')
+    .slice(0, 8)
+    .map((c) => ({
+      collaboratorName: userMap.get(c.collaboratorId)?.name ?? c.collaboratorId,
+      description: c.description,
+      statusLabel: COMMITMENT_STATUS_LABELS[c.progressStatus],
+      dueDate: c.dueDate,
+    }));
+
+  const evolution = sortedCycles.map((cyc) => {
+    const dimStats = computeDimStats(cyc.id);
+    const values: Partial<Record<DimensionKey, number>> = {};
+    for (const dim of DIMENSION_ORDER) {
+      if (dimStats[dim].avg !== null) values[dim] = dimStats[dim].avg!;
+    }
+    return {
+      cycleId: cyc.id,
+      periodLabel: cyc.periodLabel,
+      shortLabel: cyc.shortLabel,
+      values,
+    };
+  });
+
+  const memberSummaries = includedUsers.map((u) => {
+    const mentorId = activeMentorByCollab.get(u.id);
+    const mentorName = mentorId ? userMap.get(mentorId)?.name ?? 'Sin asignar' : 'Sin asignar';
+    const sa = selfAssessments.find(
+      (s) => s.cycleId === selectedCycle?.id && s.userId === u.id
+    );
+    const lr = leaderReviews.find(
+      (r) => r.cycleId === selectedCycle?.id && r.collaboratorId === u.id
+    );
+    const selfStatus: 'abierto' | 'borrador' | 'enviada' = sa?.status ?? 'abierto';
+    const bdcStatus: BdcStatus =
+      lr?.bdcStatus ?? (sa?.status === 'enviada' ? 'autoevaluacion_enviada' : 'abierto');
+    const dimVals = sa?.status === 'enviada'
+      ? DIMENSION_ORDER.map((d) => sa.dimensionAverages[d]).filter(
+          (v): v is number => typeof v === 'number'
+        )
+      : [];
+    const overallAverage =
+      dimVals.length > 0
+        ? Math.round((dimVals.reduce((a, b) => a + b, 0) / dimVals.length) * 10) / 10
+        : null;
+
+    return {
+      userId: u.id,
+      userName: u.name,
+      area: u.area ?? 'Sin área',
+      mentorName,
+      selfStatus,
+      bdcStatus,
+      overallAverage,
+      dimensionAverages: sa?.dimensionAverages ?? {},
+    };
+  });
+
+  return {
+    scope,
+    scopeLabel,
+    targetLabel,
+    cycleId: selectedCycle?.id ?? cycleId,
+    periodLabel: selectedCycle?.periodLabel ?? cycleId,
+    previousPeriodLabel: prevCycle?.periodLabel,
+    generatedAt: new Date().toISOString(),
+    results: {
+      participantCount,
+      submittedCount,
+      submissionRate,
+      closedBdcCount,
+      closedRate,
+      objectivesTotal,
+      objectivesCompleted,
+      objectivesCompletedRate,
+      commitmentsTotal,
+      commitmentsCompleted,
+      commitmentsCompletedRate,
+    },
+    competencies,
+    strengths: {
+      topDimensions: fallbackTopDims,
+      topQuestions,
+      leaderHighlights,
+    },
+    improvements: {
+      lowDimensions: fallbackLowDims,
+      lowQuestions,
+      improvementPlans,
+      pendingCommitments,
+    },
+    evolution,
+    memberSummaries,
+  };
+}

@@ -19,6 +19,7 @@ import {
 } from '../firebase';
 import { ALL_AREAS } from '../utils/calculations';
 import { formatUserFunctions, isSystemAccount } from '../utils/permissions';
+import { WohrxLogoMark } from './WohrxLogo';
 
 export const LoginView: React.FC = () => {
   const {
@@ -82,10 +83,11 @@ export const LoginView: React.FC = () => {
 
   if (workspaceStatus === 'loading') {
     return (
-      <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-6">
-        <div className="bg-white border border-slate-200 rounded-xl px-8 py-7 flex flex-col items-center gap-3 max-w-sm w-full text-center">
-          <Loader2 className="w-6 h-6 text-teal-700 animate-spin" />
-          <p className="text-sm font-semibold text-slate-900">Conectando con Wohrx BDC</p>
+      <div className="min-h-screen bg-[#f4f6fa] flex flex-col items-center justify-center p-6">
+        <div className="bg-white border border-slate-200 rounded-xl px-8 py-7 flex flex-col items-center gap-3 max-w-sm w-full text-center shadow-xs">
+          <WohrxLogoMark className="w-8 h-8 text-[#0b4da2]" />
+          <Loader2 className="w-5 h-5 text-[#0b4da2] animate-spin" />
+          <p className="text-sm font-semibold text-[#0f2a5c]">Conectando con Wohrx BDC</p>
           <p className="text-xs text-slate-500">
             Cargando la base compartida en <span className="font-mono">{FIREBASE_PROJECT_ID}</span>…
           </p>
@@ -96,13 +98,14 @@ export const LoginView: React.FC = () => {
 
   if (workspaceStatus === 'needs_bootstrap') {
     return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4 sm:p-6">
-        <div className="max-w-2xl w-full bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 space-y-6">
+      <div className="min-h-screen bg-[#f4f6fa] flex items-center justify-center p-4 sm:p-6">
+        <div className="max-w-2xl w-full bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 space-y-6 shadow-xs">
           <div>
-            <p className="text-xs font-medium text-teal-700 tracking-wide">
-              Wohrx Global Internship Program · Configuración inicial única
+            <WohrxLogoMark className="w-9 h-9 text-[#0b4da2] mb-3" />
+            <p className="text-[11px] font-bold uppercase tracking-wider text-[#0b4da2]">
+              Portal interno de Wohrx · Configuración inicial única
             </p>
-            <h1 className="mt-1 text-2xl font-bold text-slate-900 tracking-tight">
+            <h1 className="mt-1 text-2xl font-bold text-[#0f2a5c] tracking-tight">
               Inicializar base compartida Wohrx BDC
             </h1>
             <p className="mt-2 text-sm text-slate-600 leading-relaxed">
@@ -188,13 +191,14 @@ export const LoginView: React.FC = () => {
 
   if (workspaceStatus === 'error') {
     return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4 sm:p-6">
-        <div className="max-w-xl w-full bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 space-y-5">
+      <div className="min-h-screen bg-[#f4f6fa] flex items-center justify-center p-4 sm:p-6">
+        <div className="max-w-xl w-full bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 space-y-5 shadow-xs">
           <div>
-            <p className="text-xs font-medium text-teal-700">
+            <WohrxLogoMark className="w-8 h-8 text-[#0b4da2] mb-2.5" />
+            <p className="text-[11px] font-bold uppercase tracking-wider text-[#0b4da2]">
               Wohrx BDC · Base compartida ({FIREBASE_PROJECT_ID} · {ACTIVE_FIRESTORE_DATABASE_ID})
             </p>
-            <h1 className="mt-1 text-xl font-bold text-slate-900">
+            <h1 className="mt-1 text-xl font-bold text-[#0f2a5c]">
               Falta terminar la configuración de Firestore
             </h1>
           </div>
@@ -276,27 +280,28 @@ export const LoginView: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 py-10 px-4 sm:px-6 lg:px-8 flex items-center justify-center">
+    <div className="min-h-screen bg-[#f4f6fa] py-10 px-4 sm:px-6 lg:px-8 flex items-center justify-center">
       <div className="max-w-5xl w-full grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Columna izquierda: Ingreso por correo + contexto */}
-        <section className="lg:col-span-5 bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 space-y-6">
+        <section className="lg:col-span-5 bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 space-y-6 shadow-xs">
           <div>
-            <p className="text-xs font-medium text-teal-700 tracking-wide">
-              Wohrx Global Internship Program
+            <WohrxLogoMark className="w-10 h-10 text-[#0b4da2]" />
+            <p className="mt-5 text-[11px] font-bold text-[#0b4da2] tracking-wider uppercase">
+              Portal interno de Wohrx
             </p>
-            <h1 className="mt-1 text-2xl font-bold text-slate-900 tracking-tight">
-              Wohrx BDC
+            <h1 className="mt-1.5 text-2xl font-bold text-[#0f2a5c] tracking-tight">
+              Bienvenido/a a Wohrx BDC.
             </h1>
             <p className="mt-2 text-sm text-slate-600 leading-relaxed">
-              Conversaciones mensuales de desarrollo y desempeño. Ingresá con tu correo o elegí tu cuenta en el panel para acceder a tu espacio.
+              Conversaciones mensuales de desarrollo y desempeño. Ingresá con tu correo corporativo o elegí tu cuenta en el panel para acceder a tu espacio.
             </p>
           </div>
 
-          <form onSubmit={handleEmailLogin} className="space-y-3">
+          <form onSubmit={handleEmailLogin} className="space-y-3.5">
             <div>
               <label
                 htmlFor="wohrx-email-input"
-                className="block text-xs font-medium text-slate-700 mb-1.5"
+                className="block text-xs font-semibold text-[#0f2a5c] mb-1.5"
               >
                 Correo corporativo
               </label>
@@ -310,7 +315,7 @@ export const LoginView: React.FC = () => {
                   setEmailInput(e.target.value);
                   if (loginError) setLoginError('');
                 }}
-                className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl bg-white text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-600 focus:border-teal-600"
+                className="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl bg-[#eef2fa] text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0b4da2] focus:border-[#0b4da2] transition-colors"
               />
             </div>
 
@@ -326,22 +331,22 @@ export const LoginView: React.FC = () => {
 
             <button
               type="submit"
-              className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-teal-700 hover:bg-teal-800 rounded-xl transition-colors"
+              className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-[#0b4da2] hover:bg-[#083c82] rounded-xl transition-colors"
             >
-              <span>Ingresar</span>
+              <span>Ingresar al portal</span>
               <ArrowRight className="w-4 h-4" />
             </button>
           </form>
 
           <div className="pt-5 border-t border-slate-200 space-y-2.5 text-xs text-slate-500">
             <div className="flex items-start gap-2.5">
-              <ShieldCheck className="w-4 h-4 text-teal-700 shrink-0 mt-0.5" />
+              <ShieldCheck className="w-4 h-4 text-[#0b4da2] shrink-0 mt-0.5" />
               <p className="leading-relaxed">
                 Cada rol respeta las reglas de confidencialidad: bienestar solo visible para la persona y su líder directo; RR. HH. ve agregados con mínimo 3 respuestas.
               </p>
             </div>
             <div className="flex items-start gap-2.5">
-              <Lock className="w-4 h-4 text-slate-400 shrink-0 mt-0.5" />
+              <Lock className="w-4 h-4 text-pink-600 shrink-0 mt-0.5" />
               <p className="leading-relaxed">
                 Datos compartidos en vivo en Firestore (<span className="font-mono">{FIREBASE_PROJECT_ID}</span>) entre dispositivos y navegadores.
               </p>
@@ -350,10 +355,10 @@ export const LoginView: React.FC = () => {
         </section>
 
         {/* Columna derecha: Selector rápido de las 19 cuentas */}
-        <section className="lg:col-span-7 bg-white border border-slate-200 rounded-2xl p-6 sm:p-7 space-y-4">
+        <section className="lg:col-span-7 bg-white border border-slate-200 rounded-2xl p-6 sm:p-7 space-y-4 shadow-xs">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
-              <h2 className="text-base font-semibold text-slate-900">
+              <h2 className="text-base font-bold text-[#0f2a5c]">
                 Acceso rápido ({activeUsers.length} cuentas)
               </h2>
               <p className="text-xs text-slate-500 mt-0.5">
@@ -364,7 +369,7 @@ export const LoginView: React.FC = () => {
               type="button"
               disabled={syncing}
               onClick={() => void refreshWorkspace()}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 rounded-lg self-start sm:self-auto"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-[#0f2a5c] hover:bg-blue-50 bg-slate-100 rounded-lg self-start sm:self-auto transition-colors"
               title="Recargar usuarios desde Firestore"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${syncing ? 'animate-spin' : ''}`} />
@@ -380,7 +385,7 @@ export const LoginView: React.FC = () => {
                 placeholder="Buscar por nombre, correo o función…"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-9 pr-3 py-2 text-xs border border-slate-200 rounded-lg bg-white text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-600"
+                className="w-full pl-9 pr-3 py-2 text-xs border border-slate-200 rounded-lg bg-[#eef2fa] text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0b4da2]"
               />
             </div>
             <div className="sm:col-span-5">
@@ -388,7 +393,7 @@ export const LoginView: React.FC = () => {
                 value={areaFilter}
                 onChange={(e) => setAreaFilter(e.target.value)}
                 aria-label="Filtrar cuentas por área"
-                className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-600"
+                className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg bg-[#eef2fa] text-slate-700 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0b4da2]"
               >
                 <option value="todas">Todas las áreas ({activeUsers.length})</option>
                 {ALL_AREAS.map((area) => (
@@ -415,20 +420,20 @@ export const LoginView: React.FC = () => {
                     key={u.id}
                     type="button"
                     onClick={() => loginAsUser(u.id)}
-                    className="w-full px-4 py-3 flex items-center justify-between gap-3 text-left hover:bg-teal-50/50 transition-colors group"
+                    className="w-full px-4 py-3 flex items-center justify-between gap-3 text-left hover:bg-[#eef4ff] transition-colors group"
                   >
                     <div className="flex items-center gap-3 min-w-0">
                       <div
                         className={`w-9 h-9 rounded-lg flex items-center justify-center text-xs font-semibold shrink-0 ${
                           sys
-                            ? 'bg-slate-900 text-white'
-                            : 'bg-teal-50 text-teal-800 border border-teal-100'
+                            ? 'bg-[#0f2a5c] text-white'
+                            : 'bg-[#eef4ff] text-[#0b4da2] border border-blue-200/70'
                         }`}
                       >
                         {sys ? <Shield className="w-4 h-4" /> : u.avatarInitials}
                       </div>
                       <div className="min-w-0">
-                        <p className="text-sm font-semibold text-slate-900 truncate group-hover:text-teal-800">
+                        <p className="text-sm font-semibold text-slate-900 truncate group-hover:text-[#0b4da2]">
                           {u.name}
                         </p>
                         <p className="text-xs text-slate-500 truncate">
@@ -439,7 +444,7 @@ export const LoginView: React.FC = () => {
                         </p>
                       </div>
                     </div>
-                    <ArrowRight className="w-4 h-4 text-slate-300 group-hover:text-teal-700 shrink-0 transition-colors" />
+                    <ArrowRight className="w-4 h-4 text-slate-300 group-hover:text-[#0b4da2] shrink-0 transition-colors" />
                   </button>
                 );
               })

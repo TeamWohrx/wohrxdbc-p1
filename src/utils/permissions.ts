@@ -24,7 +24,7 @@ export function hasHrPermissions(user: User | null | undefined): boolean {
  * Personas visibles en listados, organigramas, selectores y reportes (excluye la cuenta de sistema Administrador).
  */
 export function isVisiblePerson(user: User | null | undefined): boolean {
-  return Boolean(user && !user.isSystemAccount);
+  return Boolean(user && user.active && !user.isSystemAccount);
 }
 
 /**
@@ -42,10 +42,10 @@ export function canBeLeader(user: User | null | undefined): boolean {
 }
 
 /**
- * Acceso al contenido individual de una evaluación de desempeño:
- * - La cuenta Administrador NUNCA accede al contenido confidencial (solo ve estados).
- * - RR. HH. NO lee el contenido individual, salvo si además es líder directo de esa persona.
- * - El Líder ve ÚNICAMENTE a sus colaboradores DIRECTOS (sin herencia jerárquica).
+ * Acceso al contenido de evaluaciones (autoevaluación y devolución del supervisor):
+ * - La cuenta de sistema Administrador principal NUNCA accede al contenido confidencial (solo ve estados).
+ * - RR. HH. (área RRHH y Operaciones) puede consultar autoevaluaciones y evaluaciones de supervisores de colaboradores en su ámbito, reabrirlas y corregir errores con registro obligatorio.
+ * - El Líder ve únicamente a sus colaboradores directos.
  * - El Colaborador ve únicamente su propia información.
  */
 export function canViewPerformanceEvaluation(
@@ -54,6 +54,7 @@ export function canViewPerformanceEvaluation(
   assignedDirectCollaboratorIds: string[]
 ): boolean {
   if (isSystemAccount(viewer)) return false;
+  if (hasHrPermissions(viewer)) return true;
   if (viewer.id === targetUserId && hasRole(viewer, 'collaborator')) return true;
   if (hasRole(viewer, 'leader') && assignedDirectCollaboratorIds.includes(targetUserId)) {
     return true;
@@ -63,8 +64,8 @@ export function canViewPerformanceEvaluation(
 
 /**
  * Aislamiento de Bienestar y Satisfacción:
- * - SOLO la persona y su líder DIRECTO pueden ver las respuestas de bienestar.
- * - Nunca Administrador, nunca RR. HH. (salvo si es líder directo de esa persona).
+ * - SOLO la persona y su líder DIRECTO pueden ver las respuestas de bienestar personal.
+ * - Nunca Administrador ni RR. HH. (salvo si es líder directo de esa persona).
  */
 export function canViewWellbeing(
   viewer: User,
@@ -87,26 +88,79 @@ export function canEditLeaderReview(
 }
 
 /**
- * Reportes generales y gestión operativa RR. HH.:
- * - Exclusivo para miembros de "RRHH y Operaciones".
- * - Mario (solo Líder) y Administrador (cuenta de sistema) NO tienen dashboard general de contenido.
+ * Reportes y gestión RR. HH. (área RRHH y Operaciones).
  */
 export function canAccessGeneralReports(viewer: User): boolean {
   return hasHrPermissions(viewer);
 }
 
-export function canAccessAdmin(viewer: User): boolean {
-  return Boolean(viewer && viewer.isSystemAccount && hasRole(viewer, 'admin'));
+export function canAccessHrWorkspace(viewer: User | null | undefined): boolean {
+  return hasHrPermissions(viewer);
+}
+
+export function canManageEvaluationsAsHr(viewer: User | null | undefined): boolean {
+  return hasHrPermissions(viewer);
+}
+
+export function canManageSupervisors(viewer: User | null | undefined): boolean {
+  return Boolean(
+    viewer && viewer.active && (hasRole(viewer, 'admin') || hasHrPermissions(viewer))
+  );
+}
+
+export function canManageCyclesAndTemplates(viewer: User | null | undefined): boolean {
+  return Boolean(
+    viewer && viewer.active && (isPrimaryAdmin(viewer) || hasHrPermissions(viewer))
+  );
+}
+
+export function isPrimaryAdmin(user: User | null | undefined): boolean {
+  return Boolean(user && user.active && user.isSystemAccount && hasRole(user, 'admin'));
+}
+
+export function isDelegatedAdmin(user: User | null | undefined): boolean {
+  return Boolean(user && user.active && !user.isSystemAccount && hasRole(user, 'admin'));
+}
+
+export function canAccessAdmin(viewer: User | null | undefined): boolean {
+  return Boolean(viewer && viewer.active && hasRole(viewer, 'admin'));
+}
+
+export function canManageAdminPermissions(viewer: User | null | undefined): boolean {
+  return isPrimaryAdmin(viewer);
+}
+
+export function canDeleteCollaborators(viewer: User | null | undefined): boolean {
+  return isPrimaryAdmin(viewer);
+}
+
+export function canManageForms(viewer: User | null | undefined): boolean {
+  return isPrimaryAdmin(viewer);
+}
+
+export function canViewHrReportsInAdmin(viewer: User | null | undefined): boolean {
+  return isPrimaryAdmin(viewer);
+}
+
+export function canViewPermissionAudit(viewer: User | null | undefined): boolean {
+  return isPrimaryAdmin(viewer);
 }
 
 export const ROLE_LABELS: Record<RoleId, string> = {
   collaborator: 'Colaborador',
   leader: 'Líder',
-  admin: 'Administrador',
+  admin: 'Admin delegado',
 };
 
+export function getRoleDisplayLabel(role: RoleId, user?: User | null): string {
+  if (role === 'admin' && user?.isSystemAccount) {
+    return 'Administrador principal';
+  }
+  return ROLE_LABELS[role];
+}
+
 export function formatUserFunctions(user: User): string {
-  const base = user.roles.map((r) => ROLE_LABELS[r]).join(' + ');
+  const base = user.roles.map((r) => getRoleDisplayLabel(r, user)).join(' + ');
   if (hasHrPermissions(user)) {
     return `${base} · Permiso RR. HH.`;
   }
@@ -114,7 +168,7 @@ export function formatUserFunctions(user: User): string {
 }
 
 export function getAuditActorName(actor: User | undefined, fallbackId: string): string {
-  if (!actor) return fallbackId === 'u_admin' ? 'Administrador' : fallbackId;
-  if (actor.isSystemAccount) return 'Administrador';
+  if (!actor) return fallbackId === 'u_admin' ? 'Administrador principal' : fallbackId;
+  if (actor.isSystemAccount) return 'Administrador principal';
   return actor.name;
 }

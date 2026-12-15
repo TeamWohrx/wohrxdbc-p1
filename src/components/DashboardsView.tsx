@@ -1,5 +1,14 @@
 import React, { useMemo, useState } from 'react';
-import { AlertTriangle, Bell, Calendar, Download, FileText, Shield } from 'lucide-react';
+import {
+  AlertTriangle,
+  Bell,
+  Calendar,
+  CheckCircle2,
+  Download,
+  FileText,
+  Send,
+  Shield,
+} from 'lucide-react';
 import { useBdc } from '../context/BdcContext';
 import { AreaName, DimensionKey } from '../types/bdc';
 import {
@@ -40,6 +49,7 @@ export const DashboardsView: React.FC = () => {
     toggleCycleStatus,
     updateCycleDueDate,
     sendReminderNotification,
+    generateHrReportForAdmin,
   } = useBdc();
 
   if (!currentUser) return null;
@@ -54,6 +64,11 @@ export const DashboardsView: React.FC = () => {
   const [satisfactionAreaFilter, setSatisfactionAreaFilter] = useState<'all' | AreaName>('all');
   const [remindedIds, setRemindedIds] = useState<string[]>([]);
   const [hrStatusMsg, setHrStatusMsg] = useState('');
+  const [hrReportNote, setHrReportNote] = useState('');
+  const [hrReportFeedback, setHrReportFeedback] = useState<{
+    ok: boolean;
+    text: string;
+  } | null>(null);
 
   const cycles = useMemo(() => getSortedCycles(db.reviewCycles), [db.reviewCycles]);
   const selectedCycle = cycles.find((c) => c.id === activeCycleId) ?? cycles[cycles.length - 1];
@@ -244,6 +259,14 @@ export const DashboardsView: React.FC = () => {
       }))
       .filter((x) => x.alerts.length > 0);
   }, [currentUser, evaluatedCollaborators, getMentorOf, db.reviewCycles, db.selfAssessments]);
+
+  const sentHrReports = useMemo(
+    () =>
+      db.notifications
+        .filter((n) => n.type === 'hr_report')
+        .sort((a, b) => (b.createdAt > a.createdAt ? 1 : -1)),
+    [db.notifications]
+  );
 
   if (!canSeeIndividual && !canSeeGeneral) {
     return (
@@ -447,7 +470,7 @@ export const DashboardsView: React.FC = () => {
                 </h2>
               </div>
               <p className="text-xs text-slate-500">
-                Abrí, cerrá o reabrí el ciclo, ajustá la fecha límite y enviá recordatorios. Sin acceso a respuestas individuales de desempeño, satisfacción ni bienestar.
+                Abrí, cerrá o reabrí el ciclo y ajustá la fecha límite. Para consultar o corregir evaluaciones, gestionar supervisores y configurar formularios, usá las secciones de «Recursos Humanos» en el menú lateral. Bienestar personal sigue siendo estrictamente confidencial.
               </p>
             </div>
 
@@ -611,9 +634,130 @@ export const DashboardsView: React.FC = () => {
               <p className="text-2xl font-bold font-mono tabular-nums text-slate-900 mt-1">
                 {evaluatedCollaborators.length}
               </p>
-              <p className="text-xs text-slate-500 mt-1">Sin contenido individual ni bienestar</p>
+              <p className="text-xs text-slate-500 mt-1">Bienestar personal sigue reservado</p>
             </div>
           </div>
+
+          {/* Generar y enviar reporte agregado al Administrador */}
+          <section className="bg-white border border-slate-200 rounded-xl p-6 space-y-4">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+              <div>
+                <h2 className="text-base font-semibold text-[#0f2a5c]">
+                  Generar reporte agregado para Administración
+                </h2>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Envía los indicadores agregados del{' '}
+                  <span className="font-semibold text-slate-700">
+                    {reportScope === 'quarterly'
+                      ? `consolidado trimestral (${selectedCycle.quarter})`
+                      : `ciclo mensual (${selectedCycle.periodLabel})`}
+                  </span>{' '}
+                  a la bandeja «Reportes RR. HH.» del Administrador (respeta privacidad &lt;3 personas y excluye bienestar).
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  const targetPeriodLabel =
+                    reportScope === 'quarterly'
+                      ? selectedCycle.quarter
+                      : selectedCycle.periodLabel;
+                  const res = generateHrReportForAdmin({
+                    scope: reportScope,
+                    periodLabel: targetPeriodLabel,
+                    cycleId: selectedCycle.id,
+                    executiveNote: hrReportNote,
+                    overallParticipation: generalStats.overallParticipation,
+                    bdcWithCommitmentsRate: generalStats.bdcWithCommitmentsRate,
+                    objectivesCompletedRate: generalStats.objectivesCompletedRate,
+                    totalObjectives: generalStats.totalObjectives,
+                    completedObjectives: generalStats.completedObjectives,
+                    evaluatedCount: evaluatedCollaborators.length,
+                    hrAlertsCount: hrPersistentAlerts.length,
+                    areaTrends: generalStats.areaTrends,
+                    satisfactionGroups: satisfactionAggregates,
+                  });
+                  if (!res.ok) {
+                    setHrReportFeedback({
+                      ok: false,
+                      text: res.error ?? 'No se pudo generar el reporte para Administración.',
+                    });
+                  } else {
+                    setHrReportNote('');
+                    setHrReportFeedback({
+                      ok: true,
+                      text: `Reporte de ${targetPeriodLabel} generado y enviado a la sección «Reportes RR. HH.» de Administración.`,
+                    });
+                  }
+                }}
+                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#0b4da2] hover:bg-[#093d82] rounded-lg whitespace-nowrap shrink-0 self-start md:self-center"
+              >
+                <Send className="w-3.5 h-3.5" />
+                <span>Generar y enviar a Administración</span>
+              </button>
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-slate-700 mb-1">
+                Nota ejecutiva o síntesis de RR. HH. (opcional)
+              </label>
+              <textarea
+                rows={2}
+                value={hrReportNote}
+                onChange={(e) => {
+                  setHrReportNote(e.target.value);
+                  if (hrReportFeedback) setHrReportFeedback(null);
+                }}
+                placeholder="Ej. Cierre estable en Tecnología y Operaciones; se sugiere reforzar seguimiento de acuerdos antes del próximo ciclo."
+                className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0b4da2]"
+              />
+            </div>
+
+            {hrReportFeedback && (
+              <div
+                className={`flex items-start gap-2 rounded-lg px-3.5 py-2.5 text-xs border ${
+                  hrReportFeedback.ok
+                    ? 'bg-emerald-50 border-emerald-200 text-emerald-950'
+                    : 'bg-red-50 border-red-200 text-red-800'
+                }`}
+              >
+                <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
+                <span>{hrReportFeedback.text}</span>
+              </div>
+            )}
+
+            {sentHrReports.length > 0 && (
+              <div className="pt-2 border-t border-slate-100 space-y-2">
+                <p className="text-xs font-medium text-slate-600">
+                  Últimos reportes enviados a Administración ({sentHrReports.length})
+                </p>
+                <div className="divide-y divide-slate-100 border border-slate-200 rounded-lg">
+                  {sentHrReports.slice(0, 4).map((rep) => (
+                    <div
+                      key={rep.id}
+                      className="px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
+                    >
+                      <div className="min-w-0">
+                        <p className="font-semibold text-slate-900 truncate">{rep.title}</p>
+                        <p className="text-slate-500 truncate">
+                          {rep.emailSubject} · {formatShortDate(rep.createdAt)}
+                        </p>
+                      </div>
+                      <span
+                        className={`px-2 py-0.5 rounded font-medium whitespace-nowrap shrink-0 self-start sm:self-center ${
+                          rep.read
+                            ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                            : 'bg-amber-50 text-amber-800 border border-amber-200'
+                        }`}
+                      >
+                        {rep.read ? 'Revisado por Administración' : 'Pendiente de revisión'}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </section>
 
           {/* Alerta discreta para RR. HH. (sin exponer respuestas ni puntajes individuales) */}
           {hrPersistentAlerts.length > 0 && (
@@ -757,7 +901,7 @@ export const DashboardsView: React.FC = () => {
                 Estado de cumplimiento del ciclo ({selectedCycle.periodLabel})
               </h2>
               <p className="text-xs text-slate-500 mt-0.5">
-                RR. HH. verifica cumplimiento y envía recordatorios, sin leer ninguna respuesta individual. De Bienestar solo se ve si fue completado o no.
+                RR. HH. verifica cumplimiento y envía recordatorios desde este resumen. De Bienestar personal solo se visualiza si fue completado o no.
               </p>
             </div>
 

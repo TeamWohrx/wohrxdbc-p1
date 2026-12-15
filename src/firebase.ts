@@ -1,5 +1,5 @@
 import { initializeApp } from 'firebase/app';
-import { initializeFirestore } from 'firebase/firestore';
+import { doc, getDocFromServer, initializeFirestore } from 'firebase/firestore';
 
 const CUSTOM_DB_STORAGE_KEY = 'wohrx_bdc_firestore_db_id';
 
@@ -66,6 +66,21 @@ export const db = initializeFirestore(
   ACTIVE_FIRESTORE_DATABASE_ID
 );
 
+async function testConnection(): Promise<void> {
+  try {
+    await getDocFromServer(doc(db, 'test', 'connection'));
+  } catch (error) {
+    if (
+      error instanceof Error &&
+      error.message.includes('the client is offline')
+    ) {
+      console.error('Please check your Firebase configuration.');
+    }
+  }
+}
+
+void testConnection();
+
 export enum OperationType {
   CREATE = 'create',
   UPDATE = 'update',
@@ -131,7 +146,11 @@ export async function diagnoseFirestoreDatabase(): Promise<FirestoreDiagnosticRe
       };
     }
 
-    if (res.status === 403 || lower.includes('permission_denied') || lower.includes('missing or insufficient permissions')) {
+    if (
+      res.status === 403 ||
+      lower.includes('permission_denied') ||
+      lower.includes('missing or insufficient permissions')
+    ) {
       return {
         status: 'permission_denied',
         detail: `Firestore respondió permiso denegado en ${FIREBASE_PROJECT_ID} (${ACTIVE_FIRESTORE_DATABASE_ID}). Publicá firestore.rules en Firebase Console.`,

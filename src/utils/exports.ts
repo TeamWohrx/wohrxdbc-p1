@@ -13,6 +13,7 @@ import {
   COMMITMENT_STATUS_LABELS,
   DIMENSION_LABELS,
   DIMENSION_ORDER,
+  HrDetailedReport,
   OBJECTIVE_STATUS_LABELS,
   SatisfactionGroupAggregate,
   formatShortDate,
@@ -448,4 +449,249 @@ export function exportGeneralPdf(params: {
   );
 
   doc.save(`Wohrx_BDC_General_${periodLabel.replace(/\s+/g, '_')}.pdf`);
+}
+
+/**
+ * Exportación CSV detallada de RR. HH. (Individual, Equipo, Departamento u Organización).
+ * Excluye estrictamente Bienestar personal.
+ */
+export function exportHrDetailedCsv(report: HrDetailedReport) {
+  const rows: string[][] = [
+    [`Wohrx BDC - Informe RR. HH. (${report.scopeLabel})`],
+    ['Alcance', report.targetLabel, 'Período', report.periodLabel],
+    ['Participación', `${report.results.submissionRate}% (${report.results.submittedCount}/${report.results.participantCount})`],
+    ['BDC realizados/cerrados', `${report.results.closedRate}% (${report.results.closedBdcCount}/${report.results.participantCount})`],
+    ['Cumplimiento de objetivos', `${report.results.objectivesCompletedRate}% (${report.results.objectivesCompleted}/${report.results.objectivesTotal})`],
+    ['Cumplimiento de compromisos', `${report.results.commitmentsCompletedRate}% (${report.results.commitmentsCompleted}/${report.results.commitmentsTotal})`],
+    [],
+    ['Competencias', 'Promedio actual', report.previousPeriodLabel ?? 'Período anterior', 'Variación', 'Respondentes'],
+  ];
+
+  for (const c of report.competencies) {
+    rows.push([
+      c.label,
+      c.average !== null ? c.average.toFixed(1) : '—',
+      c.previousAverage !== null ? c.previousAverage.toFixed(1) : '—',
+      c.delta !== null ? `${c.delta >= 0 ? '+' : ''}${c.delta.toFixed(1)}` : '—',
+      String(c.respondentCount),
+    ]);
+  }
+
+  rows.push([]);
+  rows.push(['Fortalezas detectadas']);
+  for (const td of report.strengths.topDimensions) {
+    rows.push(['Dimensión destacada', td.label, td.average.toFixed(1)]);
+  }
+  for (const tq of report.strengths.topQuestions) {
+    rows.push(['Ítem destacado', tq.text, `${tq.average.toFixed(1)} (${tq.dimensionLabel})`]);
+  }
+
+  rows.push([]);
+  rows.push(['Oportunidades de mejora']);
+  for (const ld of report.improvements.lowDimensions) {
+    rows.push(['Dimensión a fortalecer', ld.label, ld.average.toFixed(1)]);
+  }
+  for (const lq of report.improvements.lowQuestions) {
+    rows.push(['Ítem a trabajar', lq.text, `${lq.average.toFixed(1)} (${lq.dimensionLabel})`]);
+  }
+  for (const plan of report.improvements.improvementPlans) {
+    rows.push([
+      'Plan de mejora',
+      `${plan.collaboratorName} · ${DIMENSION_LABELS[plan.dimension]}`,
+      `${plan.aspectToImprove} → ${plan.expectedResult}`,
+    ]);
+  }
+
+  rows.push([]);
+  rows.push(['Evolución del desempeño por período', ...DIMENSION_ORDER.map((d) => DIMENSION_LABELS[d])]);
+  for (const ev of report.evolution) {
+    rows.push([
+      ev.periodLabel,
+      ...DIMENSION_ORDER.map((d) =>
+        typeof ev.values[d] === 'number' ? ev.values[d]!.toFixed(1) : '—'
+      ),
+    ]);
+  }
+
+  rows.push([]);
+  rows.push([
+    'Detalle por integrante',
+    'Área',
+    'Supervisor',
+    'Estado BDC',
+    'Promedio desempeño',
+    ...DIMENSION_ORDER.map((d) => DIMENSION_LABELS[d]),
+  ]);
+  for (const m of report.memberSummaries) {
+    rows.push([
+      m.userName,
+      m.area,
+      m.mentorName,
+      BDC_STATUS_LABELS[m.bdcStatus],
+      m.overallAverage !== null ? m.overallAverage.toFixed(1) : '—',
+      ...DIMENSION_ORDER.map((d) =>
+        typeof m.dimensionAverages[d] === 'number' ? m.dimensionAverages[d]!.toFixed(1) : '—'
+      ),
+    ]);
+  }
+
+  const csvContent = '\uFEFF' + rows.map((r) => r.map(escapeCsvCell).join(',')).join('\n');
+  triggerDownload(
+    new Blob([csvContent], { type: 'text/csv;charset=utf-8;' }),
+    `Wohrx_RRHH_${report.scope}_${report.periodLabel.replace(/\s+/g, '_')}.csv`
+  );
+}
+
+/**
+ * Exportación PDF detallada de RR. HH. (Individual, Equipo, Departamento u Organización).
+ */
+export function exportHrDetailedPdf(report: HrDetailedReport) {
+  const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+  let y = 18;
+
+  const ensureSpace = (needed = 18) => {
+    if (y + needed > 278) {
+      doc.addPage();
+      y = 18;
+    }
+  };
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(15);
+  doc.text(`Wohrx BDC — Informe RR. HH. (${report.scopeLabel})`, 14, y);
+  y += 6.5;
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(10);
+  doc.setTextColor(71, 85, 105);
+  doc.text(
+    `Alcance: ${report.targetLabel} · Período: ${report.periodLabel} · ${new Date().toLocaleDateString('es-AR')}`,
+    14,
+    y
+  );
+  y += 8;
+  doc.setTextColor(15, 23, 42);
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(11);
+  doc.text('1. Resultados del ciclo', 14, y);
+  y += 5.5;
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(9.5);
+  doc.text(
+    `• Participación: ${report.results.submissionRate}% (${report.results.submittedCount} de ${report.results.participantCount} personas)`,
+    16,
+    y
+  );
+  y += 4.5;
+  doc.text(
+    `• Reuniones BDC realizadas/cerradas: ${report.results.closedRate}% (${report.results.closedBdcCount} de ${report.results.participantCount})`,
+    16,
+    y
+  );
+  y += 4.5;
+  doc.text(
+    `• Objetivos cumplidos: ${report.results.objectivesCompletedRate}% (${report.results.objectivesCompleted}/${report.results.objectivesTotal}) · Compromisos cumplidos: ${report.results.commitmentsCompletedRate}%`,
+    16,
+    y
+  );
+  y += 8;
+
+  ensureSpace(35);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(11);
+  doc.text('2. Competencias (excluye Bienestar personal)', 14, y);
+  y += 5.5;
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(9.5);
+  for (const c of report.competencies) {
+    const valStr = c.average !== null ? `${c.average.toFixed(1)} / 5` : 'Sin datos';
+    const deltaStr =
+      c.delta !== null ? ` (vs ${report.previousPeriodLabel ?? 'ant.'}: ${c.delta >= 0 ? '+' : ''}${c.delta.toFixed(1)})` : '';
+    doc.text(`• ${c.label}: ${valStr}${deltaStr}`, 16, y);
+    y += 4.8;
+  }
+  y += 4;
+
+  ensureSpace(28);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(11);
+  doc.text('3. Fortalezas identificadas', 14, y);
+  y += 5.5;
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(9.5);
+  if (report.strengths.topDimensions.length === 0 && report.strengths.topQuestions.length === 0) {
+    doc.text('Sin suficientes respuestas enviadas en este período.', 16, y);
+    y += 5;
+  } else {
+    for (const d of report.strengths.topDimensions) {
+      doc.text(`• Dimensión destacada: ${d.label} (${d.average.toFixed(1)} / 5)`, 16, y);
+      y += 4.8;
+    }
+    for (const q of report.strengths.topQuestions.slice(0, 3)) {
+      ensureSpace(12);
+      const lines = doc.splitTextToSize(`• [${q.average.toFixed(1)}] ${q.text}`, 178);
+      doc.text(lines, 16, y);
+      y += lines.length * 4.3 + 1;
+    }
+  }
+  y += 4;
+
+  ensureSpace(28);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(11);
+  doc.text('4. Oportunidades de mejora', 14, y);
+  y += 5.5;
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(9.5);
+  if (
+    report.improvements.lowDimensions.length === 0 &&
+    report.improvements.lowQuestions.length === 0 &&
+    report.improvements.improvementPlans.length === 0
+  ) {
+    doc.text('No se detectaron brechas críticas en el período seleccionado.', 16, y);
+    y += 5;
+  } else {
+    for (const d of report.improvements.lowDimensions) {
+      doc.text(`• Dimensión a fortalecer: ${d.label} (${d.average.toFixed(1)} / 5)`, 16, y);
+      y += 4.8;
+    }
+    for (const q of report.improvements.lowQuestions.slice(0, 3)) {
+      ensureSpace(12);
+      const lines = doc.splitTextToSize(`• [${q.average.toFixed(1)}] ${q.text}`, 178);
+      doc.text(lines, 16, y);
+      y += lines.length * 4.3 + 1;
+    }
+    for (const plan of report.improvements.improvementPlans.slice(0, 4)) {
+      ensureSpace(14);
+      const lines = doc.splitTextToSize(
+        `• Plan (${plan.collaboratorName}): ${plan.aspectToImprove} → ${plan.expectedResult}`,
+        178
+      );
+      doc.text(lines, 16, y);
+      y += lines.length * 4.3 + 1;
+    }
+  }
+  y += 4;
+
+  ensureSpace(26);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(11);
+  doc.text('5. Evolución del desempeño', 14, y);
+  y += 5.5;
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(9);
+  for (const ev of report.evolution.slice(-6)) {
+    ensureSpace(10);
+    const summary = DIMENSION_ORDER.map((d) =>
+      typeof ev.values[d] === 'number'
+        ? `${DIMENSION_LABELS[d].split(' ')[0]} ${ev.values[d]!.toFixed(1)}`
+        : `${DIMENSION_LABELS[d].split(' ')[0]} —`
+    ).join(' · ');
+    const lines = doc.splitTextToSize(`${ev.periodLabel}: ${summary}`, 180);
+    doc.text(lines, 16, y);
+    y += lines.length * 4.3 + 1;
+  }
+
+  doc.save(`Wohrx_RRHH_${report.scope}_${report.periodLabel.replace(/\s+/g, '_')}.pdf`);
 }

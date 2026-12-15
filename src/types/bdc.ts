@@ -274,10 +274,50 @@ export interface Commitment {
   updatedAt: string;
 }
 
+export interface HrReportAreaTrend {
+  area: AreaName;
+  memberCount: number;
+  isAnonymityProtected: boolean;
+  averagesByDimension: Partial<Record<DimensionKey, number>>;
+  participationRate: number;
+  closedWithCommitmentsRate: number;
+}
+
+export interface HrReportSatisfactionGroup {
+  group: string;
+  average: number | null;
+  respondentCount: number;
+  isAnonymityProtected: boolean;
+}
+
+export interface HrReportPayload {
+  scope: 'monthly' | 'quarterly';
+  periodLabel: string;
+  cycleId: string;
+  generatedBy: string;
+  generatedAt: string;
+  executiveNote: string;
+  overallParticipation: number;
+  bdcWithCommitmentsRate: number;
+  objectivesCompletedRate: number;
+  totalObjectives: number;
+  completedObjectives: number;
+  evaluatedCount: number;
+  hrAlertsCount: number;
+  areaTrends: HrReportAreaTrend[];
+  satisfactionGroups: HrReportSatisfactionGroup[];
+}
+
 export interface AppNotification {
   id: string;
   userId: string;
-  type: 'reminder' | 'review_ready' | 'commitment_due' | 'low_rating_alert' | 'bdc_closed';
+  type:
+    | 'reminder'
+    | 'review_ready'
+    | 'commitment_due'
+    | 'low_rating_alert'
+    | 'bdc_closed'
+    | 'hr_report';
   title: string;
   message: string;
   emailSubject: string;
@@ -301,7 +341,8 @@ export interface AuditLog {
     | 'mentor_assignment'
     | 'form_template'
     | 'scale'
-    | 'review_cycle';
+    | 'review_cycle'
+    | 'hr_report';
   entityId: string;
   action: string;
   previousValue?: string;

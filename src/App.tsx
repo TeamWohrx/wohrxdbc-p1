@@ -3,11 +3,15 @@ import {
   AlertCircle,
   BarChart3,
   Bell,
+  Calendar,
   ClipboardCheck,
+  FileSpreadsheet,
+  FileText,
+  History,
+  LayoutList,
   LogOut,
   Menu,
   RefreshCw,
-  Settings,
   Target,
   UserCheck,
   UserCircle2,
@@ -17,28 +21,42 @@ import {
 import { AdminView } from './components/AdminView';
 import { DashboardsView } from './components/DashboardsView';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { HrWorkspaceView } from './components/HrWorkspaceView';
 import { LeaderWorkspaceView } from './components/LeaderWorkspaceView';
 import { LoginView } from './components/LoginView';
 import { NotificationsPanel } from './components/NotificationsPanel';
 import { ObjectivesAndCommitmentsView } from './components/ObjectivesAndCommitmentsView';
 import { PersonalProfileView } from './components/PersonalProfileView';
 import { SelfAssessmentView } from './components/SelfAssessmentView';
+import { WohrxLogoMark } from './components/WohrxLogo';
 import { BdcProvider, useBdc } from './context/BdcContext';
 import {
-  canAccessAdmin,
   canAccessGeneralReports,
   formatUserFunctions,
+  hasHrPermissions,
   hasRole,
+  isDelegatedAdmin,
+  isPrimaryAdmin,
   isSystemAccount,
 } from './utils/permissions';
 
 type NavSection =
   | 'self_assessment'
+  | 'autoevaluacion'
   | 'leader'
   | 'objectives'
   | 'dashboards'
   | 'profile'
-  | 'admin';
+  | 'hr_evaluations'
+  | 'hr_supervisors'
+  | 'hr_cycles'
+  | 'hr_forms'
+  | 'hr_reports'
+  | 'admin_users'
+  | 'admin_cycles'
+  | 'admin_forms'
+  | 'admin_reports'
+  | 'admin_audit';
 
 const WohrxShell: React.FC = () => {
   const {
@@ -53,8 +71,16 @@ const WohrxShell: React.FC = () => {
     logout,
   } = useBdc();
   const [section, setSection] = useState<NavSection>('self_assessment');
+  const [assessmentFormOpen, setAssessmentFormOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
+
+  const handleSelectNavSection = (next: NavSection) => {
+    setSection(next);
+    if (next === 'autoevaluacion') {
+      setAssessmentFormOpen(false);
+    }
+  };
 
   const activeUsers = useMemo(
     () => db.users.filter((u) => u.active),
@@ -63,29 +89,79 @@ const WohrxShell: React.FC = () => {
 
   const navItems = useMemo(() => {
     if (!currentUser) return [];
-    const items: Array<{ id: NavSection; label: string; Icon: React.ElementType }> = [];
+    const items: Array<{
+      id: NavSection;
+      label: string;
+      Icon: React.ElementType;
+      group?: 'bdc' | 'hr' | 'admin';
+    }> = [];
 
-    // La cuenta de sistema Administrador accede exclusivamente al panel de Administración
-    if (isSystemAccount(currentUser)) {
-      if (canAccessAdmin(currentUser)) {
-        items.push({ id: 'admin', label: 'Administración', Icon: Settings });
-      }
+    // El Administrador principal (cuenta de sistema) accede a todas las secciones administrativas
+    if (isPrimaryAdmin(currentUser)) {
+      items.push({ id: 'admin_users', label: 'Usuarios y líderes', Icon: Users, group: 'admin' });
+      items.push({ id: 'admin_cycles', label: 'Períodos y estados', Icon: Calendar, group: 'admin' });
+      items.push({ id: 'admin_forms', label: 'Formularios', Icon: FileSpreadsheet, group: 'admin' });
+      items.push({ id: 'admin_reports', label: 'Reportes RR. HH.', Icon: FileText, group: 'admin' });
+      items.push({ id: 'admin_audit', label: 'Auditoría', Icon: History, group: 'admin' });
       return items;
     }
 
     if (hasRole(currentUser, 'collaborator')) {
-      items.push({ id: 'self_assessment', label: 'Mi BDC', Icon: ClipboardCheck });
-      items.push({ id: 'objectives', label: 'Objetivos y acuerdos', Icon: Target });
+      items.push({ id: 'self_assessment', label: 'Mi BDC', Icon: LayoutList, group: 'bdc' });
+      items.push({ id: 'autoevaluacion', label: 'Autoevaluación', Icon: ClipboardCheck, group: 'bdc' });
+      items.push({ id: 'objectives', label: 'Objetivos y acuerdos', Icon: Target, group: 'bdc' });
     }
     if (hasRole(currentUser, 'leader')) {
-      items.push({ id: 'leader', label: 'Mi equipo (Líder)', Icon: UserCheck });
+      items.push({ id: 'leader', label: 'Mi equipo (Líder)', Icon: UserCheck, group: 'bdc' });
     }
     if (hasRole(currentUser, 'collaborator') || canAccessGeneralReports(currentUser)) {
-      items.push({ id: 'dashboards', label: 'Dashboards y reportes', Icon: BarChart3 });
+      items.push({ id: 'dashboards', label: 'Dashboards y reportes', Icon: BarChart3, group: 'bdc' });
     }
     if (hasRole(currentUser, 'collaborator')) {
-      items.push({ id: 'profile', label: 'Mi perfil e historial', Icon: UserCircle2 });
+      items.push({ id: 'profile', label: 'Mi perfil e historial', Icon: UserCircle2, group: 'bdc' });
     }
+
+    // RR. HH. (integrantes activos de RRHH y Operaciones)
+    if (hasHrPermissions(currentUser)) {
+      items.push({
+        id: 'hr_evaluations',
+        label: 'Evaluaciones (RR. HH.)',
+        Icon: ClipboardCheck,
+        group: 'hr',
+      });
+      items.push({
+        id: 'hr_supervisors',
+        label: 'Supervisores',
+        Icon: Users,
+        group: 'hr',
+      });
+      items.push({
+        id: 'hr_cycles',
+        label: 'Ciclos y plazos',
+        Icon: Calendar,
+        group: 'hr',
+      });
+      items.push({
+        id: 'hr_forms',
+        label: 'Formularios y criterios',
+        Icon: FileSpreadsheet,
+        group: 'hr',
+      });
+      items.push({
+        id: 'hr_reports',
+        label: 'Informes RR. HH.',
+        Icon: BarChart3,
+        group: 'hr',
+      });
+    }
+
+    // Administradores delegados conservan su BDC y suman acceso limitado de administración
+    if (isDelegatedAdmin(currentUser)) {
+      items.push({ id: 'admin_users', label: 'Usuarios y líderes', Icon: Users, group: 'admin' });
+      items.push({ id: 'admin_cycles', label: 'Períodos y estados', Icon: Calendar, group: 'admin' });
+      items.push({ id: 'admin_audit', label: 'Auditoría', Icon: History, group: 'admin' });
+    }
+
     return items;
   }, [currentUser]);
 
@@ -107,56 +183,102 @@ const WohrxShell: React.FC = () => {
     : currentUser.area ?? 'Sin área';
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col lg:flex-row">
-      {/* Sidebar Desktop */}
-      <aside className="hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 bg-white border-r border-slate-200">
-        <div className="px-6 py-5 border-b border-slate-200">
-          <span className="text-lg font-bold tracking-tight text-slate-900 whitespace-nowrap">
-            Wohrx BDC
-          </span>
+    <div className="min-h-screen bg-[#f4f6fa] flex flex-col lg:flex-row">
+      {/* Sidebar Desktop (Wohrx Navy) */}
+      <aside className="hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 bg-[#0f2a5c] text-white border-r border-[#0a1f47]">
+        <div className="px-5 py-4 border-b border-white/10 flex items-center gap-3">
+          <div className="w-9 h-9 rounded-lg bg-white flex items-center justify-center shrink-0 shadow-xs">
+            <WohrxLogoMark className="w-5 h-5 text-[#0b4da2]" />
+          </div>
+          <div className="min-w-0 leading-tight">
+            <p className="text-[10px] font-bold tracking-wider uppercase text-blue-200/80">
+              Portal interno
+            </p>
+            <p className="text-sm font-bold tracking-tight text-white truncate">
+              Wohrx BDC
+            </p>
+          </div>
         </div>
 
-        <nav className="flex-1 px-3 py-5 space-y-1" aria-label="Navegación principal">
-          {navItems.map(({ id, label, Icon }) => {
+        <nav className="flex-1 px-3 py-5 space-y-1 overflow-y-auto" aria-label="Navegación principal">
+          <p className="px-3 pb-2 text-[10px] font-semibold tracking-wider uppercase text-blue-200/60">
+            {isPrimaryAdmin(currentUser) ? 'Administración principal' : 'Menú'}
+          </p>
+          {navItems.map(({ id, label, Icon, group }, idx) => {
             const isActive = activeSection === id;
+            const prevGroup = idx > 0 ? navItems[idx - 1].group : undefined;
+            const showHrHeader = group === 'hr' && prevGroup !== 'hr';
+            const showDelegatedHeader =
+              group === 'admin' &&
+              (prevGroup === 'bdc' || prevGroup === 'hr') &&
+              isDelegatedAdmin(currentUser);
+            const unreadReportsCount =
+              id === 'admin_reports'
+                ? db.notifications.filter(
+                    (n) =>
+                      n.userId === currentUser.id && n.type === 'hr_report' && !n.read
+                  ).length
+                : 0;
             return (
-              <button
-                key={id}
-                type="button"
-                onClick={() => setSection(id)}
-                className={`w-full flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-lg transition-colors text-left ${
-                  isActive
-                    ? 'bg-teal-50 text-teal-800'
-                    : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
-                }`}
-              >
-                <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-teal-700' : 'text-slate-400'}`} />
-                <span className="truncate">{label}</span>
-              </button>
+              <React.Fragment key={id}>
+                {showHrHeader && (
+                  <p className="px-3 pt-4 pb-1.5 text-[10px] font-semibold tracking-wider uppercase text-blue-200/60 border-t border-white/10 mt-3">
+                    Recursos Humanos
+                  </p>
+                )}
+                {showDelegatedHeader && (
+                  <p className="px-3 pt-4 pb-1.5 text-[10px] font-semibold tracking-wider uppercase text-blue-200/60 border-t border-white/10 mt-3">
+                    Admin delegado
+                  </p>
+                )}
+                <button
+                  type="button"
+                  onClick={() => handleSelectNavSection(id)}
+                  className={`w-full flex items-center justify-between gap-2 px-3 py-2.5 text-sm font-medium rounded-lg transition-colors text-left ${
+                    isActive
+                      ? 'bg-white/15 text-white'
+                      : 'text-blue-100/80 hover:bg-white/10 hover:text-white'
+                  }`}
+                >
+                  <span className="flex items-center gap-3 min-w-0">
+                    <Icon
+                      className={`w-4 h-4 shrink-0 ${
+                        isActive ? 'text-pink-400' : 'text-blue-200/70'
+                      }`}
+                    />
+                    <span className="truncate">{label}</span>
+                  </span>
+                  {unreadReportsCount > 0 && (
+                    <span className="px-1.5 py-0.5 text-[10px] font-mono font-bold rounded bg-pink-500 text-white tabular-nums shrink-0">
+                      {unreadReportsCount}
+                    </span>
+                  )}
+                </button>
+              </React.Fragment>
             );
           })}
         </nav>
 
         {/* Cambio rápido de cuenta (prototipo) + sincronización */}
-        <div className="p-4 border-t border-slate-200 space-y-3 bg-slate-50/70">
+        <div className="p-4 border-t border-white/10 space-y-3 bg-[#0a1f47]">
           <div className="space-y-1.5">
             <label
               htmlFor="desktop-account-switcher"
-              className="text-[11px] font-medium text-slate-500 flex items-center gap-1.5"
+              className="text-[11px] font-medium text-blue-200/80 flex items-center gap-1.5"
             >
-              <Users className="w-3.5 h-3.5 text-teal-700" />
+              <Users className="w-3.5 h-3.5 text-pink-400" />
               <span>Cambiar cuenta</span>
             </label>
             <select
               id="desktop-account-switcher"
               value={currentUser.id}
               onChange={(e) => loginAsUser(e.target.value)}
-              className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-600"
+              className="w-full px-2.5 py-1.5 text-xs bg-[#153673] border border-white/15 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-blue-400"
             >
               {activeUsers.map((u) => (
-                <option key={u.id} value={u.id}>
+                <option key={u.id} value={u.id} className="bg-[#0f2a5c] text-white">
                   {u.isSystemAccount
-                    ? `${u.name} (Sistema)`
+                    ? `${u.name} (Principal)`
                     : `${u.name} · ${formatUserFunctions(u)}`}
                 </option>
               ))}
@@ -168,7 +290,7 @@ const WohrxShell: React.FC = () => {
               type="button"
               disabled={syncing}
               onClick={() => void refreshWorkspace()}
-              className="inline-flex items-center gap-1 text-xs text-slate-500 hover:text-slate-900 disabled:opacity-50"
+              className="inline-flex items-center gap-1 text-xs text-blue-200/80 hover:text-white disabled:opacity-50"
               title="Actualizar datos desde Firestore"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${syncing ? 'animate-spin' : ''}`} />
@@ -177,7 +299,7 @@ const WohrxShell: React.FC = () => {
             <button
               type="button"
               onClick={logout}
-              className="inline-flex items-center gap-1 text-xs font-medium text-slate-600 hover:text-slate-900"
+              className="inline-flex items-center gap-1 text-xs font-medium text-blue-100 hover:text-white"
             >
               <LogOut className="w-3.5 h-3.5" />
               <span>Salir</span>
@@ -189,18 +311,21 @@ const WohrxShell: React.FC = () => {
       {/* Columna principal */}
       <div className="flex-1 lg:pl-64 flex flex-col min-w-0">
         {/* Top bar */}
-        <header className="sticky top-0 z-30 bg-white border-b border-slate-200 px-4 sm:px-8 py-3.5 flex items-center justify-between gap-4">
+        <header className="sticky top-0 z-30 bg-white border-b border-slate-200 px-4 sm:px-8 py-3 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
-              className="lg:hidden p-2 text-slate-600 hover:text-slate-900 rounded-lg hover:bg-slate-100"
+              className="lg:hidden p-2 text-[#0f2a5c] hover:bg-slate-100 rounded-lg"
               aria-label="Abrir menú"
             >
               <Menu className="w-5 h-5" />
             </button>
             <div className="min-w-0">
-              <p className="text-sm font-semibold text-slate-900 truncate">
+              <p className="text-[11px] font-medium text-slate-400 leading-none mb-1 hidden sm:block">
+                Portal de desarrollo · Wohrx
+              </p>
+              <p className="text-sm font-bold text-[#0f2a5c] truncate leading-tight">
                 {activeSectionTitle}
               </p>
             </div>
@@ -208,7 +333,7 @@ const WohrxShell: React.FC = () => {
 
           <div className="flex items-center gap-4 shrink-0">
             <div className="hidden sm:block text-right">
-              <p className="text-xs font-semibold text-slate-900">{currentUser.name}</p>
+              <p className="text-xs font-semibold text-[#0f2a5c]">{currentUser.name}</p>
               <p className="text-xs text-slate-500">
                 {currentAreaLabel} · {formatUserFunctions(currentUser)}
               </p>
@@ -218,13 +343,13 @@ const WohrxShell: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setNotifOpen(true)}
-                className="relative inline-flex items-center gap-2 px-3 py-2 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg whitespace-nowrap shrink-0"
+                className="relative inline-flex items-center gap-2 px-3 py-2 text-xs font-semibold text-pink-700 bg-pink-50 hover:bg-pink-100 border border-pink-200/80 rounded-lg whitespace-nowrap shrink-0 transition-colors"
                 aria-label="Abrir recordatorios y avisos"
               >
                 <Bell className="w-4 h-4" />
                 <span className="hidden sm:inline">Avisos</span>
                 {unreadCount > 0 && (
-                  <span className="font-mono font-semibold text-teal-700 tabular-nums">
+                  <span className="font-mono font-bold text-pink-800 tabular-nums">
                     {unreadCount}
                   </span>
                 )}
@@ -236,54 +361,94 @@ const WohrxShell: React.FC = () => {
         {/* Drawer móvil */}
         {mobileMenuOpen && (
           <div
-            className="fixed inset-0 z-50 lg:hidden flex bg-slate-900/40"
+            className="fixed inset-0 z-50 lg:hidden flex bg-[#0a1f47]/60"
             onClick={() => setMobileMenuOpen(false)}
           >
             <div
-              className="w-72 max-w-[85vw] bg-white h-full flex flex-col border-r border-slate-200"
+              className="w-72 max-w-[85vw] bg-[#0f2a5c] text-white h-full flex flex-col border-r border-[#0a1f47]"
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
-                <span className="text-base font-bold text-slate-900">Wohrx BDC</span>
+              <div className="px-5 py-4 border-b border-white/10 flex items-center justify-between">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-8 h-8 rounded-lg bg-white flex items-center justify-center shrink-0">
+                    <WohrxLogoMark className="w-4 h-4 text-[#0b4da2]" />
+                  </div>
+                  <span className="text-sm font-bold text-white">Wohrx BDC</span>
+                </div>
                 <button
                   type="button"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="p-2 text-slate-500 hover:text-slate-900"
+                  className="p-2 text-blue-200 hover:text-white"
                   aria-label="Cerrar menú"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
 
-              <nav className="flex-1 p-3 space-y-1">
-                {navItems.map(({ id, label, Icon }) => {
+              <nav className="flex-1 p-3 space-y-1 overflow-y-auto">
+                {navItems.map(({ id, label, Icon, group }, idx) => {
                   const isActive = activeSection === id;
+                  const prevGroup = idx > 0 ? navItems[idx - 1].group : undefined;
+                  const showHrHeader = group === 'hr' && prevGroup !== 'hr';
+                  const showDelegatedHeader =
+                    group === 'admin' &&
+                    (prevGroup === 'bdc' || prevGroup === 'hr') &&
+                    isDelegatedAdmin(currentUser);
+                  const unreadReportsCount =
+                    id === 'admin_reports'
+                      ? db.notifications.filter(
+                          (n) =>
+                            n.userId === currentUser.id && n.type === 'hr_report' && !n.read
+                        ).length
+                      : 0;
                   return (
-                    <button
-                      key={id}
-                      type="button"
-                      onClick={() => {
-                        setSection(id);
-                        setMobileMenuOpen(false);
-                      }}
-                      className={`w-full flex items-center gap-3 px-3 py-3 text-sm font-medium rounded-lg text-left ${
-                        isActive
-                          ? 'bg-teal-50 text-teal-800'
-                          : 'text-slate-700 hover:bg-slate-50'
-                      }`}
-                    >
-                      <Icon className="w-4 h-4 shrink-0" />
-                      <span>{label}</span>
-                    </button>
+                    <React.Fragment key={id}>
+                      {showHrHeader && (
+                        <p className="px-3 pt-4 pb-1.5 text-[10px] font-semibold tracking-wider uppercase text-blue-200/60 border-t border-white/10 mt-3">
+                          Recursos Humanos
+                        </p>
+                      )}
+                      {showDelegatedHeader && (
+                        <p className="px-3 pt-4 pb-1.5 text-[10px] font-semibold tracking-wider uppercase text-blue-200/60 border-t border-white/10 mt-3">
+                          Admin delegado
+                        </p>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          handleSelectNavSection(id);
+                          setMobileMenuOpen(false);
+                        }}
+                        className={`w-full flex items-center justify-between gap-2 px-3 py-3 text-sm font-medium rounded-lg text-left ${
+                          isActive
+                            ? 'bg-white/15 text-white'
+                            : 'text-blue-100/80 hover:bg-white/10 hover:text-white'
+                        }`}
+                      >
+                        <span className="flex items-center gap-3 min-w-0">
+                          <Icon
+                            className={`w-4 h-4 shrink-0 ${
+                              isActive ? 'text-pink-400' : 'text-blue-200/70'
+                            }`}
+                          />
+                          <span className="truncate">{label}</span>
+                        </span>
+                        {unreadReportsCount > 0 && (
+                          <span className="px-1.5 py-0.5 text-[10px] font-mono font-bold rounded bg-pink-500 text-white tabular-nums shrink-0">
+                            {unreadReportsCount}
+                          </span>
+                        )}
+                      </button>
+                    </React.Fragment>
                   );
                 })}
               </nav>
 
-              <div className="p-4 border-t border-slate-200 space-y-3 bg-slate-50">
+              <div className="p-4 border-t border-white/10 space-y-3 bg-[#0a1f47]">
                 <div className="space-y-1">
                   <label
                     htmlFor="mobile-account-switcher"
-                    className="text-[11px] font-medium text-slate-500"
+                    className="text-[11px] font-medium text-blue-200/80"
                   >
                     Cambiar cuenta
                   </label>
@@ -294,12 +459,12 @@ const WohrxShell: React.FC = () => {
                       loginAsUser(e.target.value);
                       setMobileMenuOpen(false);
                     }}
-                    className="w-full px-2.5 py-2 text-xs bg-white border border-slate-200 rounded-lg text-slate-800"
+                    className="w-full px-2.5 py-2 text-xs bg-[#153673] border border-white/15 rounded-lg text-white"
                   >
                     {activeUsers.map((u) => (
-                      <option key={u.id} value={u.id}>
+                      <option key={u.id} value={u.id} className="bg-[#0f2a5c] text-white">
                         {u.isSystemAccount
-                          ? `${u.name} (Sistema)`
+                          ? `${u.name} (Principal)`
                           : `${u.name} · ${formatUserFunctions(u)}`}
                       </option>
                     ))}
@@ -312,14 +477,14 @@ const WohrxShell: React.FC = () => {
                       void refreshWorkspace();
                       setMobileMenuOpen(false);
                     }}
-                    className="text-xs text-slate-600"
+                    className="text-xs text-blue-200/80 hover:text-white"
                   >
                     Actualizar datos
                   </button>
                   <button
                     type="button"
                     onClick={logout}
-                    className="text-xs font-medium text-slate-800"
+                    className="text-xs font-medium text-white"
                   >
                     Salir
                   </button>
@@ -353,12 +518,63 @@ const WohrxShell: React.FC = () => {
 
         {/* Contenido principal */}
         <main className="flex-1 px-4 sm:px-8 py-8 max-w-6xl w-full mx-auto">
-          {activeSection === 'self_assessment' && <SelfAssessmentView />}
+          {(activeSection === 'self_assessment' || activeSection === 'autoevaluacion') && (
+            <SelfAssessmentView
+              mode={activeSection === 'autoevaluacion' ? 'autoevaluacion' : 'general'}
+              formOpen={assessmentFormOpen}
+              onOpenForm={() => setAssessmentFormOpen(true)}
+              onCloseForm={() => setAssessmentFormOpen(false)}
+              onGoToAssessment={() => {
+                setAssessmentFormOpen(true);
+                setSection('autoevaluacion');
+              }}
+              onGoToGeneral={() => setSection('self_assessment')}
+            />
+          )}
           {activeSection === 'leader' && <LeaderWorkspaceView />}
           {activeSection === 'objectives' && <ObjectivesAndCommitmentsView />}
           {activeSection === 'dashboards' && <DashboardsView />}
           {activeSection === 'profile' && <PersonalProfileView />}
-          {activeSection === 'admin' && <AdminView />}
+          {activeSection.startsWith('hr_') && (
+            <HrWorkspaceView
+              activeTab={
+                activeSection === 'hr_supervisors'
+                  ? 'supervisors'
+                  : activeSection === 'hr_cycles'
+                    ? 'cycles'
+                    : activeSection === 'hr_forms'
+                      ? 'forms'
+                      : activeSection === 'hr_reports'
+                        ? 'reports'
+                        : 'evaluations'
+              }
+            />
+          )}
+          {activeSection.startsWith('admin_') && (
+            <AdminView
+              activeTab={
+                activeSection === 'admin_cycles'
+                  ? 'cycles'
+                  : activeSection === 'admin_forms'
+                    ? 'forms'
+                    : activeSection === 'admin_reports'
+                      ? 'reports'
+                      : activeSection === 'admin_audit'
+                        ? 'audit'
+                        : 'users'
+              }
+              onSelectTab={(nextTab) => {
+                const map = {
+                  users: 'admin_users',
+                  cycles: 'admin_cycles',
+                  forms: 'admin_forms',
+                  reports: 'admin_reports',
+                  audit: 'admin_audit',
+                } as const;
+                setSection(map[nextTab]);
+              }}
+            />
+          )}
         </main>
       </div>
 

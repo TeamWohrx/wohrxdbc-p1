@@ -4,13 +4,26 @@
   --font-display: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
   --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  /* Paleta Wohrx: Cobalt (#0b4da2) + Navy (#0f2a5c) */
+  --color-teal-50: #eef4ff;
+  --color-teal-100: #dce7fe;
+  --color-teal-200: #bfd3fc;
+  --color-teal-300: #93b4f9;
+  --color-teal-400: #5c8ef4;
+  --color-teal-500: #2b64e0;
+  --color-teal-600: #0b4da2;
+  --color-teal-700: #0b4da2;
+  --color-teal-800: #083c82;
+  --color-teal-900: #0f2a5c;
+  --color-teal-950: #091b3d;
 }
 
 @layer base {
   body {
     font-family: var(--font-sans);
     color: #0f172a;
-    background-color: #f8fafc;
+    background-color: #f4f6fa;
   }
 
   h1, h2, h3, h4, .font-display {

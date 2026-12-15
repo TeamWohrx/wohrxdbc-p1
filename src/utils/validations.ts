@@ -1,14 +1,19 @@
 import { AreaName, MentorAssignment, RoleId, User, ValidationResult } from '../types/bdc';
+import { isPrimaryAdmin } from './permissions';
+
+export function willExceedTwoRoles(roles: RoleId[]): boolean {
+  return Array.from(new Set(roles)).length > 2;
+}
 
 /**
  * Validaciones del modelo de funciones, líderes y permisos de Wohrx BDC:
- * 1. Máximo 2 funciones por persona. No hay excepciones.
- * 2. La función Administrador no puede combinarse con ninguna otra y solo puede pertenecer a cuentas de sistema.
+ * 1. Más de 2 funciones por persona requiere confirmación explícita del administrador en la interfaz.
+ * 2. Solo el Administrador principal (cuenta de sistema) puede asignar o quitar permisos de Admin delegado.
  * 3. Todo Colaborador tiene exactamente un líder asignado, y ese líder debe tener la función Líder.
- * 4. Nadie puede ser su propio líder. La cuenta Administrador no puede ser asignada como líder de nadie.
+ * 4. Nadie puede ser su propio líder. La cuenta de sistema Administrador principal no puede ser líder de nadie.
  * 5. No se puede quitar la función Líder a alguien que tenga colaboradores asignados sin reasignarlos antes.
  * 6. Mario es el único usuario que puede ser Líder sin ser Colaborador.
- * 7. La cuenta Administrador no puede modificar sus propias funciones ni permisos.
+ * 7. La cuenta Administrador principal no puede modificar sus propias funciones ni permisos.
  */
 export function validateRoleChange(params: {
   actor: User | null | undefined;
@@ -20,24 +25,35 @@ export function validateRoleChange(params: {
 }): ValidationResult {
   const { actor, targetUser, nextRoles, mentorAssignments, nextMentorId, allUsers } = params;
   const uniqueRoles = Array.from(new Set(nextRoles));
+  const actorIsPrimaryAdmin = isPrimaryAdmin(actor);
 
-  // Regla 7: La cuenta Administrador no puede modificar sus propias funciones ni permisos
+  // Regla 7: La cuenta de sistema Administrador principal no puede ser editada en roles/permisos
   if (targetUser.isSystemAccount || (actor?.isSystemAccount && actor.id === targetUser.id)) {
     return {
       ok: false,
-      error: 'La cuenta Administrador no puede modificar sus propias funciones ni permisos.',
+      error: 'La cuenta Administrador principal no puede modificar sus propias funciones ni permisos.',
     };
   }
 
-  // Regla 1: Máximo 2 funciones por persona (sin excepciones)
-  if (uniqueRoles.length > 2) {
-    const adminExtra =
-      uniqueRoles.includes('admin') && !targetUser.isSystemAccount
-        ? ' Además, la función Administrador es exclusiva de cuentas de sistema.'
-        : '';
+  const hadAdmin = targetUser.roles.includes('admin');
+  const wantsAdmin = uniqueRoles.includes('admin');
+  const adminChanged = hadAdmin !== wantsAdmin;
+  const rolesChanged =
+    uniqueRoles.length !== targetUser.roles.length ||
+    uniqueRoles.some((r) => !targetUser.roles.includes(r));
+
+  // Regla 2: Solo el Administrador principal asigna/quita permisos de administrador o cambia roles de un admin delegado
+  if (adminChanged && !actorIsPrimaryAdmin) {
     return {
       ok: false,
-      error: `Bloqueado: máximo 2 funciones por persona. No se pueden asignar ${uniqueRoles.length} funciones a ${targetUser.name}.${adminExtra}`,
+      error: 'Solo el Administrador principal puede asignar o quitar permisos de administrador.',
+    };
+  }
+
+  if (hadAdmin && rolesChanged && !actorIsPrimaryAdmin) {
+    return {
+      ok: false,
+      error: 'Solo el Administrador principal puede modificar las funciones de un administrador delegado.',
     };
   }
 
@@ -48,23 +64,7 @@ export function validateRoleChange(params: {
     };
   }
 
-  // Regla 2: Administrador solo en cuentas de sistema y nunca combinable
-  if (uniqueRoles.includes('admin')) {
-    if (!targetUser.isSystemAccount) {
-      return {
-        ok: false,
-        error: `Bloqueado: la función Administrador es exclusiva de cuentas de sistema y no puede asignarse a ${targetUser.name}.`,
-      };
-    }
-    if (uniqueRoles.length > 1) {
-      return {
-        ok: false,
-        error: 'Bloqueado: la función Administrador no puede combinarse con Colaborador ni Líder.',
-      };
-    }
-  }
-
-  // Regla 6: Mario es el único usuario que puede ser Líder sin ser Colaborador
+  // Regla 6: Mario es el único usuario que puede ser Líder sin ser Colaborador (puede combinar Líder + Admin delegado)
   if (
     uniqueRoles.includes('leader') &&
     !uniqueRoles.includes('collaborator') &&
@@ -76,20 +76,41 @@ export function validateRoleChange(params: {
     };
   }
 
-  // Mario tampoco puede perder su perfil exclusivo o volverse colaborador sin líder
+  // Un usuario común no puede quedar únicamente con Admin delegado sin ser Colaborador
+  if (
+    !targetUser.allowLeaderOnly &&
+    uniqueRoles.includes('admin') &&
+    !uniqueRoles.includes('collaborator')
+  ) {
+    return {
+      ok: false,
+      error: `${targetUser.name} debe conservar la función Colaborador además de Admin delegado.`,
+    };
+  }
+
+  // Mario tampoco puede volverse colaborador ni perder la función Líder
   if (targetUser.allowLeaderOnly && uniqueRoles.includes('collaborator')) {
     return {
       ok: false,
       error: 'Mario está configurado como Líder sin autoevaluación y no puede asignarse como Colaborador.',
     };
   }
+  if (targetUser.allowLeaderOnly && !uniqueRoles.includes('leader')) {
+    return {
+      ok: false,
+      error: 'Mario debe conservar la función Líder.',
+    };
+  }
 
-  // Regla 5: No se puede quitar la función Líder si tiene colaboradores asignados
+  // Regla 5: No se puede quitar la función Líder si tiene colaboradores activos asignados
   const hadLeader = targetUser.roles.includes('leader');
   const keepsLeader = uniqueRoles.includes('leader');
   if (hadLeader && !keepsLeader) {
     const directReports = mentorAssignments.filter(
-      (m) => m.active && m.mentorId === targetUser.id
+      (m) =>
+        m.active &&
+        m.mentorId === targetUser.id &&
+        allUsers.some((u) => u.id === m.collaboratorId && u.active)
     );
     if (directReports.length > 0) {
       const names = directReports
@@ -133,7 +154,7 @@ export function validateMentorAssignment(params: {
   if (collaborator.isSystemAccount) {
     return {
       ok: false,
-      error: 'La cuenta Administrador no puede tener líder asignado ni participar en evaluaciones.',
+      error: 'La cuenta Administrador principal no puede tener líder asignado ni participar en evaluaciones.',
     };
   }
 
@@ -159,15 +180,15 @@ export function validateMentorAssignment(params: {
     };
   }
 
-  // Regla 4: La cuenta Administrador nunca puede ser asignada como líder de nadie
-  if (mentor.isSystemAccount || mentor.roles.includes('admin')) {
+  // Regla 4: La cuenta de sistema Administrador principal nunca puede ser asignada como líder
+  if (mentor.isSystemAccount) {
     return {
       ok: false,
-      error: 'Bloqueado: la cuenta Administrador no puede ser asignada como líder de nadie.',
+      error: 'Bloqueado: la cuenta Administrador principal no puede ser asignada como líder de nadie.',
     };
   }
 
-  // Regla 3: El líder debe tener la función Líder
+  // Regla 3: El líder debe tener la función Líder activa
   if (!mentor.roles.includes('leader') || !mentor.active) {
     return {
       ok: false,
@@ -179,6 +200,7 @@ export function validateMentorAssignment(params: {
 }
 
 export function validateNewUserCreation(params: {
+  actor?: User | null;
   name: string;
   email: string;
   area: AreaName | null;
@@ -186,42 +208,38 @@ export function validateNewUserCreation(params: {
   mentorId?: string;
   existingUsers: User[];
 }): ValidationResult {
-  const { name, email, area, roles, mentorId, existingUsers } = params;
+  const { actor, name, email, area, roles, mentorId, existingUsers } = params;
   const uniqueRoles = Array.from(new Set(roles));
 
   if (!name.trim() || !email.trim()) {
     return { ok: false, error: 'Completá nombre y correo electrónico.' };
   }
 
-  if (existingUsers.some((u) => u.email.toLowerCase() === email.trim().toLowerCase())) {
+  if (
+    existingUsers.some(
+      (u) => u.active && u.email.toLowerCase() === email.trim().toLowerCase()
+    )
+  ) {
     return { ok: false, error: 'Ya existe una cuenta registrada con ese correo electrónico.' };
-  }
-
-  // Regla 1: Máximo 2 funciones
-  if (uniqueRoles.length > 2) {
-    return {
-      ok: false,
-      error: 'Bloqueado: máximo 2 funciones por persona. No hay excepciones.',
-    };
   }
 
   if (uniqueRoles.length === 0) {
     return { ok: false, error: 'Seleccioná al menos la función Colaborador.' };
   }
 
-  // Regla 2: Administrador solo cuentas de sistema
-  if (uniqueRoles.includes('admin')) {
+  // Regla 2: Solo el Administrador principal puede asignar Admin delegado al crear una cuenta
+  if (uniqueRoles.includes('admin') && !isPrimaryAdmin(actor)) {
     return {
       ok: false,
-      error: 'Bloqueado: la función Administrador es exclusiva de cuentas de sistema y no puede asignarse a nuevas personas.',
+      error: 'Solo el Administrador principal puede asignar permisos de administrador.',
     };
   }
 
   // Regla 6: Solo Mario puede ser Líder sin ser Colaborador
-  if (uniqueRoles.includes('leader') && !uniqueRoles.includes('collaborator')) {
+  if (!uniqueRoles.includes('collaborator')) {
     return {
       ok: false,
-      error: 'Bloqueado: solo Mario puede ser Líder sin ser Colaborador. Toda nueva persona debe tener la función Colaborador.',
+      error: 'Toda nueva persona debe tener la función Colaborador.',
     };
   }
 
@@ -229,7 +247,7 @@ export function validateNewUserCreation(params: {
     return { ok: false, error: 'Asigná un área de pertenencia para el nuevo colaborador.' };
   }
 
-  // Regla 3 y 4: Todo colaborador debe tener exactamente un líder válido (no Administrador)
+  // Regla 3 y 4: Todo colaborador debe tener exactamente un líder válido (no cuenta de sistema)
   const mentor = existingUsers.find((u) => u.id === mentorId);
   if (!mentor) {
     return {
@@ -238,10 +256,10 @@ export function validateNewUserCreation(params: {
     };
   }
 
-  if (mentor.isSystemAccount || mentor.roles.includes('admin')) {
+  if (mentor.isSystemAccount) {
     return {
       ok: false,
-      error: 'Bloqueado: la cuenta Administrador no puede ser asignada como líder de nadie.',
+      error: 'Bloqueado: la cuenta Administrador principal no puede ser asignada como líder de nadie.',
     };
   }
 

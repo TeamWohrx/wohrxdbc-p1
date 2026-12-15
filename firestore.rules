@@ -55,7 +55,7 @@ service cloud.firestore {
         && isValidAreaValue(data.area)
         && data.roles is list
         && data.roles.size() >= 1
-        && data.roles.size() <= 2
+        && data.roles.size() <= 3
         && data.roles.hasOnly(['collaborator', 'leader', 'admin'])
         && data.projects is list
         && data.projects.size() <= 15

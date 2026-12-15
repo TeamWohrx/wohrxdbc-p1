@@ -1,12 +1,16 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertCircle,
+  ArrowLeft,
+  ArrowRight,
   Check,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
   Edit3,
+  Lightbulb,
   Lock,
+  MessageSquare,
   Plus,
   Save,
   Send,
@@ -15,23 +19,28 @@ import {
 } from 'lucide-react';
 import { useBdc } from '../context/BdcContext';
 import {
-  CommitmentStatus,
   ProposedObjectiveDraft,
   ScaleAnswerValue,
   ScaleDefinition,
   TemplateQuestion,
 } from '../types/bdc';
 import {
-  COMMITMENT_STATUS_LABELS,
   DIMENSION_LABELS,
   DIMENSION_ORDER,
   computeDimensionAverages,
   formatShortDate,
   formatTimeOnly,
-  getPreviousCycle,
 } from '../utils/calculations';
-import { formatUserFunctions, isEvaluatedCollaborator } from '../utils/permissions';
+import { isEvaluatedCollaborator } from '../utils/permissions';
 import { estimateTemplateMinutes } from '../utils/templateCatalog';
+
+const PROJECT_TOPIC_CHIPS = [
+  'Automatización e IA',
+  'Mejora de procesos',
+  'Producto y diseño',
+  'Datos y métricas',
+  'Iniciativa nueva',
+];
 
 const SECTION_SHORT_LABELS: Record<string, string> = {
   sec_1: 'General',
@@ -51,7 +60,28 @@ function defaultNextMonthDate(dueDate: string): string {
   return d.toISOString().slice(0, 10);
 }
 
-export const SelfAssessmentView: React.FC = () => {
+function formatFormSectionTitle(title: string, displayOrder: number): string {
+  const cleaned = title.replace(/^Sección\s+\d+\.\s*/i, '');
+  return `Sección ${displayOrder}. ${cleaned}`;
+}
+
+export interface SelfAssessmentViewProps {
+  mode?: 'general' | 'autoevaluacion';
+  formOpen?: boolean;
+  onOpenForm?: () => void;
+  onCloseForm?: () => void;
+  onGoToAssessment?: () => void;
+  onGoToGeneral?: () => void;
+}
+
+export const SelfAssessmentView: React.FC<SelfAssessmentViewProps> = ({
+  mode = 'general',
+  formOpen = false,
+  onOpenForm,
+  onCloseForm,
+  onGoToAssessment,
+  onGoToGeneral,
+}) => {
   const {
     db,
     currentUser,
@@ -61,7 +91,6 @@ export const SelfAssessmentView: React.FC = () => {
     getCycleTemplate,
     saveSelfAssessmentDraft,
     saveWellbeingResponse,
-    updateCommitmentProgress,
   } = useBdc();
 
   if (!currentUser || !isEvaluatedCollaborator(currentUser)) {
@@ -80,7 +109,6 @@ export const SelfAssessmentView: React.FC = () => {
     db.reviewCycles[db.reviewCycles.length - 1];
   const template = getCycleTemplate(cycle.id);
   const mentor = getMentorOf(currentUser.id);
-  const previousCycle = getPreviousCycle(db.reviewCycles, cycle.id);
 
   const scalesById = useMemo(() => {
     const map = new Map<string, ScaleDefinition>();
@@ -91,6 +119,16 @@ export const SelfAssessmentView: React.FC = () => {
   const orderedSections = useMemo(
     () => [...template.sections].sort((a, b) => a.order - b.order),
     [template.sections]
+  );
+
+  const generalSection = useMemo(
+    () => orderedSections.find((s) => s.id === 'sec_1'),
+    [orderedSections]
+  );
+
+  const formSections = useMemo(
+    () => orderedSections.filter((s) => s.id !== 'sec_1'),
+    [orderedSections]
   );
 
   const activeQuestions = useMemo(
@@ -115,16 +153,6 @@ export const SelfAssessmentView: React.FC = () => {
     () => estimateTemplateMinutes(template.questions),
     [template.questions]
   );
-
-  const previousCommitments = useMemo(() => {
-    if (!previousCycle) return [];
-    return db.commitments.filter(
-      (c) =>
-        c.collaboratorId === currentUser.id &&
-        c.cycleId === previousCycle.id &&
-        c.progressStatus !== 'propuesto_colaborador'
-    );
-  }, [db.commitments, currentUser.id, previousCycle]);
 
   const existingSa = db.selfAssessments.find(
     (s) => s.cycleId === cycle.id && s.userId === currentUser.id
@@ -198,6 +226,14 @@ export const SelfAssessmentView: React.FC = () => {
   const isCycleClosed =
     cycle.status === 'cerrado' || existingLeaderReview?.bdcStatus === 'cerrado';
   const isSubmitted = existingSa?.status === 'enviada';
+  const hasLeaderFeedback = Boolean(
+    existingLeaderReview &&
+      (existingLeaderReview.generalFeedback.trim().length > 0 ||
+        existingLeaderReview.meetingNotes.trim().length > 0 ||
+        existingLeaderReview.bdcStatus === 'revisado_lider' ||
+        existingLeaderReview.bdcStatus === 'reunion_realizada' ||
+        existingLeaderReview.bdcStatus === 'cerrado')
+  );
 
   const wellbeingScaleQuestions = useMemo(
     () => activeQuestions.filter((q) => q.dimension === 'Bienestar' && q.type === 'escala'),
@@ -329,7 +365,28 @@ export const SelfAssessmentView: React.FC = () => {
 
   const validateAllBeforeSubmit = () => {
     const errs: Array<{ sectionIdx: number; sectionTitle: string; message: string }> = [];
-    orderedSections.forEach((sec, idx) => {
+    if (generalSection) {
+      const gqs = (questionsBySection.get(generalSection.id) ?? []).filter((q) => q.required);
+      let gMissing = 0;
+      for (const q of gqs) {
+        if (q.type === 'escala') {
+          const val = scaleAnswers[q.id];
+          if (val !== 'NA' && typeof val !== 'number') gMissing++;
+        } else if (!(textAnswers[q.id] ?? '').trim()) {
+          gMissing++;
+        }
+      }
+      if (gMissing > 0) {
+        errs.push({
+          sectionIdx: -1,
+          sectionTitle: generalSection.title,
+          message: `Faltan ${gMissing} respuesta(s) obligatoria(s) en Mi BDC.`,
+        });
+      }
+    }
+
+    formSections.forEach((sec, idx) => {
+      const displayTitle = formatFormSectionTitle(sec.title, idx + 1);
       const qs = (questionsBySection.get(sec.id) ?? []).filter((q) => q.required);
       let missing = 0;
       for (const q of qs) {
@@ -346,7 +403,7 @@ export const SelfAssessmentView: React.FC = () => {
       if (missing > 0) {
         errs.push({
           sectionIdx: idx,
-          sectionTitle: sec.title,
+          sectionTitle: displayTitle,
           message: `Faltan ${missing} respuesta(s) obligatoria(s).`,
         });
       }
@@ -355,7 +412,7 @@ export const SelfAssessmentView: React.FC = () => {
         if (validObjs.length < 1) {
           errs.push({
             sectionIdx: idx,
-            sectionTitle: sec.title,
+            sectionTitle: displayTitle,
             message: 'Ingresá al menos 1 objetivo principal para el próximo mes (hasta 3).',
           });
         }
@@ -393,7 +450,7 @@ export const SelfAssessmentView: React.FC = () => {
 
     setLastAutoSavedAt(new Date().toISOString());
     setSubmitBanner(
-      `Autoevaluación enviada (v${template.version}). ${mentor?.name ?? 'Tu líder'} recibió el aviso y tus objetivos de la Sección 8 quedaron listos para confirmar en la reunión BDC.`
+      `Autoevaluación enviada (v${template.version}). ${mentor?.name ?? 'Tu líder'} recibió el aviso y tus objetivos propuestos quedaron listos para confirmar en la reunión BDC.`
     );
   };
 
@@ -575,11 +632,13 @@ export const SelfAssessmentView: React.FC = () => {
     );
   };
 
-  const isSummaryStep = stepIndex === orderedSections.length;
-  const activeSection = !isSummaryStep ? orderedSections[stepIndex] : undefined;
+  const clampedStepIndex = Math.min(stepIndex, formSections.length);
+  const isSummaryStep = clampedStepIndex === formSections.length;
+  const activeSection = !isSummaryStep ? formSections[clampedStepIndex] : undefined;
   const activeSectionQuestions = activeSection
     ? questionsBySection.get(activeSection.id) ?? []
     : [];
+  const generalQuestions = generalSection ? questionsBySection.get(generalSection.id) ?? [] : [];
 
   // Para la Sección 4 agrupamos visualmente por `q.group`
   const section4Groups = useMemo(() => {
@@ -603,15 +662,424 @@ export const SelfAssessmentView: React.FC = () => {
     return firstScaleQ?.scaleId;
   }, [activeSectionQuestions]);
 
+  const cycleSelector = (
+    <div className="flex items-center gap-3 shrink-0">
+      <label htmlFor="sa-cycle-select" className="text-xs font-medium text-slate-600">
+        Período
+      </label>
+      <select
+        id="sa-cycle-select"
+        value={cycle.id}
+        onChange={(e) => setActiveCycleId(e.target.value)}
+        className="px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-600"
+      >
+        {db.reviewCycles.map((c) => (
+          <option key={c.id} value={c.id}>
+            {c.periodLabel} ({c.status === 'abierto' ? 'Abierto' : 'Cerrado'})
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+
+  // ============================================================================
+  // VISTA 1: MI BDC (GENERAL)
+  // ============================================================================
+  if (mode === 'general') {
+    const hasDraftProgress = existingSa?.status === 'borrador' || progressStats.completed > 0;
+
+    return (
+      <div className="space-y-6 max-w-4xl">
+        {/* Encabezado y selector de período */}
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-slate-200 pb-5">
+          <div>
+            <p className="text-[11px] font-bold uppercase tracking-wider text-[#0b4da2]">
+              Wohrx Global Internship Program · {template.title} (~{timeEstimate.min} a {timeEstimate.max} min)
+            </p>
+            <h1 className="text-2xl font-bold text-[#0f2a5c] mt-1">
+              Mi BDC · {cycle.periodLabel}
+            </h1>
+            <p className="text-sm text-slate-600 mt-1">
+              Líder directo: <span className="font-medium text-slate-900">{mentor?.name ?? 'Sin asignar'}</span>
+              {' · '}Plantilla v{template.version}
+              {' · '}Cierre: <span className="tabular-nums">{formatShortDate(cycle.dueDate)}</span>
+            </p>
+          </div>
+
+          {cycleSelector}
+        </div>
+
+        {/* Estado de la autoevaluación + feedback del líder + acceso al formulario */}
+        <section className="bg-white border border-slate-200 border-l-4 border-l-[#e11d74] rounded-xl p-6 space-y-5 shadow-xs">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="space-y-1.5">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <h2 className="text-base font-bold text-[#0f2a5c]">
+                  Estado de tu autoevaluación
+                </h2>
+                {isSubmitted ? (
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-xs font-semibold bg-teal-50 text-teal-800 border border-teal-200">
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                    <span>Realizada</span>
+                  </span>
+                ) : hasDraftProgress ? (
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200 tabular-nums">
+                    <span>En progreso ({progressStats.percent}%)</span>
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200">
+                    <span>Pendiente</span>
+                  </span>
+                )}
+              </div>
+
+              <p className="text-xs text-slate-600">
+                {isSubmitted
+                  ? `Autoevaluación enviada${existingSa?.submittedAt ? ` el ${formatShortDate(existingSa.submittedAt)}` : ''}.`
+                  : hasDraftProgress
+                    ? `Llevás ${progressStats.completed} de ${progressStats.total} ítems obligatorios completados.`
+                    : `Todavía no completaste tu autoevaluación de ${cycle.periodLabel}.`}
+              </p>
+            </div>
+
+            {onGoToAssessment && (
+              <button
+                type="button"
+                onClick={onGoToAssessment}
+                className="inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-teal-700 hover:bg-teal-800 rounded-lg transition-colors shrink-0"
+              >
+                <span>
+                  {isCycleClosed
+                    ? 'Ver autoevaluación'
+                    : isSubmitted
+                      ? 'Ver o actualizar autoevaluación'
+                      : 'Ir a realizar autoevaluación'}
+                </span>
+                <ArrowRight className="w-4 h-4" />
+              </button>
+            )}
+          </div>
+
+          {/* Barra de progreso */}
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between text-xs text-slate-500 tabular-nums">
+              <span>Avance del formulario: {progressStats.percent}%</span>
+              <span>{progressStats.completed}/{progressStats.total} ítems obligatorios</span>
+            </div>
+            <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+              <div
+                className="h-full bg-teal-700 transition-all duration-200"
+                style={{ width: `${progressStats.percent}%` }}
+              />
+            </div>
+          </div>
+
+          {/* Estado del feedback del líder (visible cuando la autoevaluación ya fue realizada) */}
+          {isSubmitted && (
+            <div
+              className={`rounded-xl p-4 border space-y-2 ${
+                hasLeaderFeedback
+                  ? 'bg-teal-50/60 border-teal-200'
+                  : 'bg-slate-50 border-slate-200'
+              }`}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <MessageSquare
+                    className={`w-4 h-4 shrink-0 ${
+                      hasLeaderFeedback ? 'text-teal-700' : 'text-slate-400'
+                    }`}
+                  />
+                  <p className="text-xs font-semibold text-slate-900">
+                    Feedback de tu líder ({mentor?.name ?? 'Sin asignar'})
+                  </p>
+                </div>
+                <span
+                  className={`text-xs font-semibold px-2.5 py-0.5 rounded-md border ${
+                    hasLeaderFeedback
+                      ? 'bg-white text-teal-800 border-teal-200'
+                      : 'bg-white text-slate-600 border-slate-200'
+                  }`}
+                >
+                  {hasLeaderFeedback ? 'Feedback recibido' : 'Sin feedback todavía'}
+                </span>
+              </div>
+
+              {hasLeaderFeedback ? (
+                <div className="space-y-1.5 text-sm text-slate-800 leading-relaxed">
+                  {existingLeaderReview?.meetingDate && (
+                    <p className="text-xs text-slate-600 tabular-nums">
+                      Reunión BDC: {formatShortDate(existingLeaderReview.meetingDate)}
+                    </p>
+                  )}
+                  {existingLeaderReview?.generalFeedback?.trim() ? (
+                    <p>
+                      <span className="font-medium text-slate-900">Devolución: </span>
+                      {existingLeaderReview.generalFeedback}
+                    </p>
+                  ) : null}
+                  {existingLeaderReview?.meetingNotes?.trim() ? (
+                    <p>
+                      <span className="font-medium text-slate-900">Notas y acuerdos: </span>
+                      {existingLeaderReview.meetingNotes}
+                    </p>
+                  ) : null}
+                  {!existingLeaderReview?.generalFeedback?.trim() &&
+                    !existingLeaderReview?.meetingNotes?.trim() && (
+                      <p className="text-xs text-slate-600">
+                        Tu líder ya registró la revisión de tu autoevaluación.
+                      </p>
+                    )}
+                </div>
+              ) : (
+                <p className="text-xs text-slate-600">
+                  Tu autoevaluación ya fue enviada. Tu líder todavía no registró feedback para este período.
+                </p>
+              )}
+            </div>
+          )}
+        </section>
+
+        {/* Proyectos e intereses del mes */}
+        {generalQuestions.length > 0 && (
+          <section className="bg-white border border-slate-200 rounded-xl p-6 space-y-5 shadow-xs">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="flex items-start gap-3">
+                <div className="w-9 h-9 rounded-lg bg-[#eef4ff] text-[#0b4da2] border border-blue-200/70 flex items-center justify-center shrink-0">
+                  <Lightbulb className="w-4 h-4" />
+                </div>
+                <div>
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#0b4da2]">
+                    Ideas y proyectos del mes
+                  </p>
+                  <h2 className="text-base font-bold text-[#0f2a5c] mt-0.5">
+                    Intereses e iniciativas
+                  </h2>
+                </div>
+              </div>
+
+              {!isSubmitted && lastAutoSavedAt && (
+                <span className="inline-flex items-center gap-1.5 text-xs text-slate-500 tabular-nums">
+                  <Save className="w-3.5 h-3.5 text-[#0b4da2]" />
+                  <span>Autoguardado · {formatTimeOnly(lastAutoSavedAt)}</span>
+                </span>
+              )}
+            </div>
+
+            <div className="divide-y divide-slate-100">
+              {generalQuestions.map((q) => {
+                const value = textAnswers[q.id] ?? '';
+                const handleAppendTopic = (topic: string) => {
+                  if (isCycleClosed) return;
+                  setTextAnswers((prev) => {
+                    const current = prev[q.id] ?? '';
+                    if (current.toLowerCase().includes(topic.toLowerCase())) return prev;
+                    const separator = current.trim().length === 0 ? '' : '\n';
+                    return {
+                      ...prev,
+                      [q.id]: `${current}${separator}• ${topic}: `,
+                    };
+                  });
+                };
+
+                return (
+                  <div key={q.id} className="space-y-3 pt-1">
+                    <label
+                      htmlFor={`general-q-${q.id}`}
+                      className="block text-sm font-medium text-slate-900 leading-relaxed"
+                    >
+                      {q.text}
+                      {q.required && <span className="text-[#e11d74] ml-1">*</span>}
+                    </label>
+
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="text-[11px] font-medium text-slate-500 mr-1">
+                        Ideas rápidas:
+                      </span>
+                      {PROJECT_TOPIC_CHIPS.map((topic) => (
+                        <button
+                          key={topic}
+                          type="button"
+                          disabled={isCycleClosed}
+                          onClick={() => handleAppendTopic(topic)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium bg-[#eef2fa] text-[#0f2a5c] border border-blue-200/70 hover:bg-[#e1e9f8] transition-colors disabled:opacity-50"
+                        >
+                          <Plus className="w-3 h-3 text-[#0b4da2]" />
+                          <span>{topic}</span>
+                        </button>
+                      ))}
+                    </div>
+
+                    {q.type === 'texto_corto' ? (
+                      <input
+                        id={`general-q-${q.id}`}
+                        type="text"
+                        disabled={isCycleClosed}
+                        value={value}
+                        onChange={(e) =>
+                          setTextAnswers((prev) => ({ ...prev, [q.id]: e.target.value }))
+                        }
+                        placeholder="Contá qué proyecto o desafío te entusiasmaría sumar..."
+                        className="w-full px-3.5 py-2.5 text-sm bg-[#f8faff] border border-slate-200 rounded-xl text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0b4da2] disabled:bg-slate-50"
+                      />
+                    ) : (
+                      <textarea
+                        id={`general-q-${q.id}`}
+                        rows={4}
+                        disabled={isCycleClosed}
+                        value={value}
+                        onChange={(e) =>
+                          setTextAnswers((prev) => ({ ...prev, [q.id]: e.target.value }))
+                        }
+                        placeholder="Contá en qué tipo de proyectos te gustaría participar o qué iniciativa propondrías implementar..."
+                        className="w-full px-3.5 py-2.5 text-sm bg-[#f8faff] border border-slate-200 rounded-xl text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0b4da2] disabled:bg-slate-50"
+                      />
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+
+            <p className="text-xs text-slate-500 pt-1 border-t border-slate-100">
+              Se guarda automáticamente en tu BDC del período y se conversa con tu líder en la reunión 1:1.
+            </p>
+          </section>
+        )}
+      </div>
+    );
+  }
+
+  // ============================================================================
+  // VISTA 2: AUTOEVALUACIÓN (PORTADA CON BOTÓN + FORMULARIO POR SECCIONES)
+  // ============================================================================
+  if (!formOpen) {
+    return (
+      <div className="space-y-6 max-w-4xl">
+        {/* Banner Wohrx para el formulario */}
+        <div className="overflow-hidden rounded-xl border border-slate-200 shadow-xs bg-[#0f2a5c]">
+          <img
+            src="/assets/aistudio/Banner-formulario-Wohrx_ec2305ad.png"
+            alt="Wohrx BDC"
+            className="w-full h-24 sm:h-28 object-cover"
+          />
+        </div>
+
+        {/* Encabezado y selector de período */}
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-slate-200 pb-5">
+          <div>
+            <p className="text-[11px] font-bold uppercase tracking-wider text-[#0b4da2]">
+              Wohrx Global Internship Program · {template.title} (~{timeEstimate.min} a {timeEstimate.max} min)
+            </p>
+            <h1 className="text-2xl font-bold text-[#0f2a5c] mt-1">
+              Autoevaluación · {cycle.periodLabel}
+            </h1>
+            <p className="text-sm text-slate-600 mt-1">
+              Líder directo: <span className="font-medium text-slate-900">{mentor?.name ?? 'Sin asignar'}</span>
+              {' · '}Plantilla v{template.version}
+              {' · '}Cierre: <span className="tabular-nums">{formatShortDate(cycle.dueDate)}</span>
+            </p>
+          </div>
+
+          {cycleSelector}
+        </div>
+
+        {/* Portada de Autoevaluación con el botón "Realizar autoevaluación" */}
+        <section className="bg-white border border-slate-200 rounded-xl p-6 space-y-5 shadow-xs">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="space-y-1">
+              <h2 className="text-base font-bold text-[#0f2a5c]">
+                Formulario de autoevaluación mensual
+              </h2>
+              <p className="text-xs text-slate-600">
+                {isCycleClosed
+                  ? 'Este período se encuentra cerrado. Podés revisar tus respuestas enviadas.'
+                  : isSubmitted
+                    ? `Autoevaluación enviada${existingSa?.submittedAt ? ` el ${formatShortDate(existingSa.submittedAt)}` : ''}. Podés revisarla o actualizarla mientras el período siga abierto.`
+                    : existingSa?.status === 'borrador' || progressStats.completed > 0
+                      ? `Tenés un borrador guardado con ${progressStats.percent}% de avance.`
+                      : `Completá las ${formSections.length} secciones de preguntas y enviá tu resumen final.`}
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => onOpenForm?.()}
+              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-teal-700 hover:bg-teal-800 rounded-lg transition-colors shrink-0"
+            >
+              <span>{isCycleClosed ? 'Ver autoevaluación' : 'Realizar autoevaluación'}</span>
+              <ArrowRight className="w-4 h-4" />
+            </button>
+          </div>
+
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between text-xs text-slate-500 tabular-nums">
+              <span>Progreso: {progressStats.percent}%</span>
+              <span>{progressStats.completed}/{progressStats.total} ítems obligatorios completados</span>
+            </div>
+            <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+              <div
+                className="h-full bg-teal-700 transition-all duration-200"
+                style={{ width: `${progressStats.percent}%` }}
+              />
+            </div>
+          </div>
+
+          <div className="divide-y divide-slate-100 border border-slate-200 rounded-xl">
+            {formSections.map((sec, idx) => {
+              const complete = isSectionComplete(sec.id);
+              const displayTitle = formatFormSectionTitle(sec.title, idx + 1);
+              return (
+                <div key={sec.id} className="px-4 py-3 flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    {complete ? (
+                      <CheckCircle2 className="w-4 h-4 text-teal-700 shrink-0" />
+                    ) : (
+                      <span className="w-4 h-4 rounded-full border border-slate-300 shrink-0" />
+                    )}
+                    <span className="text-sm text-slate-800 truncate">{displayTitle}</span>
+                  </div>
+                  <span className="text-xs text-slate-500 shrink-0">
+                    {complete ? 'Completa' : 'Pendiente'}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6 max-w-4xl">
+      {/* Banner Wohrx para el formulario */}
+      <div className="overflow-hidden rounded-xl border border-slate-200 shadow-xs bg-[#0f2a5c]">
+        <img
+          src="/assets/aistudio/Banner-formulario-Wohrx_ec2305ad.png"
+          alt="Wohrx BDC"
+          className="w-full h-24 sm:h-28 object-cover"
+        />
+      </div>
+
       {/* Encabezado y selector de período */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-slate-200 pb-5">
         <div>
-          <p className="text-xs font-medium text-slate-500">
-            Wohrx Global Internship Program · {template.title} (~{timeEstimate.min} a {timeEstimate.max} min)
-          </p>
-          <h1 className="text-2xl font-bold text-slate-900 mt-1">
+          <div className="flex items-center gap-3">
+            {onCloseForm && (
+              <button
+                type="button"
+                onClick={onCloseForm}
+                className="inline-flex items-center gap-1 text-xs font-medium text-[#0b4da2] hover:text-[#083c82]"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span>Volver</span>
+              </button>
+            )}
+            <p className="text-[11px] font-bold uppercase tracking-wider text-[#0b4da2]">
+              Wohrx Global Internship Program · {template.title} (~{timeEstimate.min} a {timeEstimate.max} min)
+            </p>
+          </div>
+          <h1 className="text-2xl font-bold text-[#0f2a5c] mt-1">
             Autoevaluación BDC · {cycle.periodLabel}
           </h1>
           <p className="text-sm text-slate-600 mt-1">
@@ -621,23 +1089,7 @@ export const SelfAssessmentView: React.FC = () => {
           </p>
         </div>
 
-        <div className="flex items-center gap-3 shrink-0">
-          <label htmlFor="sa-cycle-select" className="text-xs font-medium text-slate-600">
-            Período
-          </label>
-          <select
-            id="sa-cycle-select"
-            value={cycle.id}
-            onChange={(e) => setActiveCycleId(e.target.value)}
-            className="px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-600"
-          >
-            {db.reviewCycles.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.periodLabel} ({c.status === 'abierto' ? 'Abierto' : 'Cerrado'})
-              </option>
-            ))}
-          </select>
-        </div>
+        {cycleSelector}
       </div>
 
       {/* Barra de progreso + estado de autoguardado */}
@@ -680,12 +1132,13 @@ export const SelfAssessmentView: React.FC = () => {
           />
         </div>
 
-        {/* Navegador de las 8 secciones + Resumen final */}
+        {/* Navegador de las secciones del formulario + Resumen final */}
         <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
-          {orderedSections.map((sec, idx) => {
-            const active = stepIndex === idx;
+          {formSections.map((sec, idx) => {
+            const active = clampedStepIndex === idx;
             const complete = isSectionComplete(sec.id);
-            const shortName = SECTION_SHORT_LABELS[sec.id] ?? `S${sec.order}`;
+            const displayOrder = idx + 1;
+            const shortName = SECTION_SHORT_LABELS[sec.id] ?? `S${displayOrder}`;
             return (
               <button
                 key={sec.id}
@@ -699,7 +1152,7 @@ export const SelfAssessmentView: React.FC = () => {
                       : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
                 }`}
               >
-                <span className="font-mono tabular-nums">{sec.order}.</span>
+                <span className="font-mono tabular-nums">{displayOrder}.</span>
                 <span>{shortName}</span>
                 {complete && !active && <Check className="w-3 h-3 text-teal-700" />}
               </button>
@@ -707,14 +1160,14 @@ export const SelfAssessmentView: React.FC = () => {
           })}
           <button
             type="button"
-            onClick={() => setStepIndex(orderedSections.length)}
+            onClick={() => setStepIndex(formSections.length)}
             className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap border transition-colors ${
               isSummaryStep
                 ? 'bg-slate-900 text-white border-slate-900'
                 : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
             }`}
           >
-            <span>9. Resumen y envío</span>
+            <span>{formSections.length + 1}. Resumen y envío</span>
           </button>
         </div>
       </div>
@@ -726,125 +1179,9 @@ export const SelfAssessmentView: React.FC = () => {
         </div>
       )}
 
-      {/* SECCIONES 1 A 8 */}
+      {/* SECCIONES DEL FORMULARIO (1 A N) */}
       {!isSummaryStep && activeSection && (
         <div className="space-y-6">
-          {/* En Sección 1: datos autocompletados del perfil + compromisos previos */}
-          {activeSection.id === 'sec_1' && (
-            <>
-              <section className="bg-white border border-slate-200 rounded-xl p-6 space-y-4">
-                <div>
-                  <h2 className="text-base font-semibold text-slate-900">
-                    {activeSection.title}
-                  </h2>
-                  <p className="text-xs text-slate-500 mt-0.5">
-                    {activeSection.instructions}
-                  </p>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 p-4 bg-slate-50 border border-slate-200 rounded-lg text-sm">
-                  <div>
-                    <p className="text-xs text-slate-500">Nombre</p>
-                    <p className="font-medium text-slate-900 mt-0.5">{currentUser.name}</p>
-                  </div>
-                  <div>
-                    <p className="text-xs text-slate-500">Área</p>
-                    <p className="font-medium text-slate-900 mt-0.5">{currentUser.area ?? 'Sin área'}</p>
-                  </div>
-                  <div>
-                    <p className="text-xs text-slate-500">Funciones</p>
-                    <p className="font-medium text-slate-900 mt-0.5">{formatUserFunctions(currentUser)}</p>
-                  </div>
-                  <div>
-                    <p className="text-xs text-slate-500">Período</p>
-                    <p className="font-medium text-slate-900 mt-0.5">{cycle.periodLabel}</p>
-                  </div>
-                </div>
-
-                <div className="divide-y divide-slate-100">
-                  {activeSectionQuestions.map((q) => renderQuestionBlock(q))}
-                </div>
-              </section>
-
-              {/* Compromisos del período anterior (siempre visibles al iniciar) */}
-              <section className="bg-white border border-slate-200 rounded-xl p-6">
-                <div className="mb-4">
-                  <h3 className="text-sm font-semibold text-slate-900">
-                    Repaso de compromisos del período anterior{' '}
-                    {previousCycle ? `(${previousCycle.periodLabel})` : ''}
-                  </h3>
-                  <p className="text-xs text-slate-500 mt-0.5">
-                    Actualizá su estado antes de la reunión BDC. Tu líder los verá primero al abrir tu resumen.
-                  </p>
-                </div>
-
-                {previousCommitments.length === 0 ? (
-                  <p className="text-sm text-slate-500">
-                    No hay compromisos registrados en el período anterior.
-                  </p>
-                ) : (
-                  <div className="divide-y divide-slate-100">
-                    {previousCommitments.map((cmp) => (
-                      <div
-                        key={cmp.id}
-                        className="py-3.5 first:pt-0 last:pb-0 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-                      >
-                        <div className="space-y-1 min-w-0 flex-1">
-                          <p className="text-sm font-medium text-slate-900">{cmp.description}</p>
-                          <p className="text-xs text-slate-500 tabular-nums">
-                            Responsable:{' '}
-                            {cmp.ownerRole === 'collaborator'
-                              ? 'Vos'
-                              : cmp.ownerRole === 'leader'
-                                ? 'Líder'
-                                : 'Compartido'}
-                            {' · '}Vence: {formatShortDate(cmp.dueDate)}
-                          </p>
-                          <input
-                            type="text"
-                            disabled={isCycleClosed}
-                            value={cmp.progressNote}
-                            onChange={(e) =>
-                              updateCommitmentProgress({
-                                commitmentId: cmp.id,
-                                progressStatus: cmp.progressStatus,
-                                progressNote: e.target.value,
-                              })
-                            }
-                            placeholder="Nota breve de avance..."
-                            className="mt-1 w-full px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-600 disabled:opacity-60"
-                          />
-                        </div>
-                        <select
-                          disabled={isCycleClosed}
-                          value={cmp.progressStatus}
-                          onChange={(e) =>
-                            updateCommitmentProgress({
-                              commitmentId: cmp.id,
-                              progressStatus: e.target.value as CommitmentStatus,
-                              progressNote: cmp.progressNote,
-                            })
-                          }
-                          className="px-3 py-2 text-xs font-medium bg-white border border-slate-300 rounded-lg text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-600 disabled:opacity-60 shrink-0"
-                        >
-                          {Object.entries(COMMITMENT_STATUS_LABELS)
-                            .filter(([k]) => k !== 'propuesto_colaborador')
-                            .map(([val, label]) => (
-                              <option key={val} value={val}>
-                                {label}
-                              </option>
-                            ))}
-                        </select>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </section>
-            </>
-          )}
-
-          {/* Secciones 2 a 8 */}
-          {activeSection.id !== 'sec_1' && (
             <section
               className={`rounded-xl p-6 space-y-5 border ${
                 activeSection.id === 'sec_3'
@@ -859,7 +1196,7 @@ export const SelfAssessmentView: React.FC = () => {
                       <ShieldCheck className="w-4 h-4 text-teal-700 shrink-0" />
                     )}
                     <h2 className="text-base font-semibold text-slate-900">
-                      {activeSection.title}
+                      {formatFormSectionTitle(activeSection.title, clampedStepIndex + 1)}
                     </h2>
                   </div>
                   {activeSection.instructions && (
@@ -1012,13 +1349,12 @@ export const SelfAssessmentView: React.FC = () => {
                 </div>
               )}
             </section>
-          )}
 
           {/* Botones Anterior / Siguiente */}
           <div className="flex items-center justify-between gap-3 pt-1">
             <button
               type="button"
-              disabled={stepIndex === 0}
+              disabled={clampedStepIndex === 0}
               onClick={() => setStepIndex((i) => Math.max(0, i - 1))}
               className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg disabled:opacity-40"
             >
@@ -1027,16 +1363,16 @@ export const SelfAssessmentView: React.FC = () => {
             </button>
 
             <span className="text-xs text-slate-500 tabular-nums">
-              Sección {stepIndex + 1} de {orderedSections.length}
+              Sección {clampedStepIndex + 1} de {formSections.length}
             </span>
 
             <button
               type="button"
-              onClick={() => setStepIndex((i) => Math.min(orderedSections.length, i + 1))}
+              onClick={() => setStepIndex((i) => Math.min(formSections.length, i + 1))}
               className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-semibold text-white bg-teal-700 hover:bg-teal-800 rounded-lg"
             >
               <span>
-                {stepIndex === orderedSections.length - 1
+                {clampedStepIndex === formSections.length - 1
                   ? 'Ir al resumen final'
                   : 'Siguiente sección'}
               </span>
@@ -1082,10 +1418,11 @@ export const SelfAssessmentView: React.FC = () => {
 
             {/* Revisión rápida por sección con botón Editar */}
             <div className="divide-y divide-slate-100 border border-slate-200 rounded-xl">
-              {orderedSections.map((sec, idx) => {
+              {formSections.map((sec, idx) => {
                 const qs = questionsBySection.get(sec.id) ?? [];
                 const complete = isSectionComplete(sec.id);
                 const naCount = qs.filter((q) => scaleAnswers[q.id] === 'NA').length;
+                const displayTitle = formatFormSectionTitle(sec.title, idx + 1);
                 return (
                   <div
                     key={sec.id}
@@ -1098,7 +1435,7 @@ export const SelfAssessmentView: React.FC = () => {
                         ) : (
                           <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
                         )}
-                        <p className="text-sm font-medium text-slate-900">{sec.title}</p>
+                        <p className="text-sm font-medium text-slate-900">{displayTitle}</p>
                       </div>
                       <p className="text-xs text-slate-500 pl-6">
                         {sec.id === 'sec_3'
@@ -1130,7 +1467,7 @@ export const SelfAssessmentView: React.FC = () => {
               </p>
               {proposedObjectives.filter((o) => o.description.trim()).length === 0 ? (
                 <p className="text-xs text-amber-700">
-                  Todavía no cargaste objetivos en la Sección 8.
+                  Todavía no cargaste objetivos en la Sección {formSections.length}.
                 </p>
               ) : (
                 <ul className="space-y-1.5 text-xs text-slate-700">
@@ -1165,7 +1502,13 @@ export const SelfAssessmentView: React.FC = () => {
                       </span>
                       <button
                         type="button"
-                        onClick={() => setStepIndex(err.sectionIdx)}
+                        onClick={() => {
+                          if (err.sectionIdx < 0) {
+                            onGoToGeneral?.();
+                          } else {
+                            setStepIndex(err.sectionIdx);
+                          }
+                        }}
                         className="underline font-medium hover:text-red-900 shrink-0"
                       >
                         Ir a sección
@@ -1203,11 +1546,11 @@ export const SelfAssessmentView: React.FC = () => {
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-2 border-t border-slate-100">
               <button
                 type="button"
-                onClick={() => setStepIndex(orderedSections.length - 1)}
+                onClick={() => setStepIndex(Math.max(0, formSections.length - 1))}
                 className="inline-flex items-center justify-center gap-1.5 px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg"
               >
                 <ChevronLeft className="w-4 h-4" />
-                <span>Volver a Sección 8</span>
+                <span>Volver a Sección {formSections.length}</span>
               </button>
 
               {!isCycleClosed && (
