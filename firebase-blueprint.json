@@ -44,6 +44,7 @@
       "properties": {
         "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
         "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "legajo": { "type": "string", "minLength": 1, "maxLength": 40, "pattern": "^[a-zA-Z0-9._-]+$" },
         "title": { "type": "string", "maxLength": 120 },
         "area": {
           "type": "string",
@@ -76,6 +77,23 @@
         "updatedAt": { "type": "string", "format": "date-time", "maxLength": 40 }
       },
       "required": ["memberId", "email", "updatedAt"]
+    },
+    "UserCredential": {
+      "title": "UserCredential",
+      "description": "Salted PBKDF2-SHA256 credential hash record per user (never stores plaintext passwords).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9._-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9._-]+$" },
+        "legajo": { "type": "string", "minLength": 1, "maxLength": 40, "pattern": "^[a-zA-Z0-9._-]+$" },
+        "passwordSalt": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "passwordHash": { "type": "string", "minLength": 1, "maxLength": 256 },
+        "algorithm": { "type": "string", "enum": ["PBKDF2-SHA256"] },
+        "iterations": { "type": "number" },
+        "updatedAt": { "type": "string", "maxLength": 40 },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 64 }
+      },
+      "required": ["id", "userId", "legajo", "passwordSalt", "passwordHash", "algorithm", "iterations", "updatedAt", "updatedBy"]
     },
     "MentorAssignment": {
       "title": "MentorAssignment",
@@ -341,6 +359,10 @@
     "/users/{memberId}": {
       "schema": { "$ref": "#/entities/DirectoryMember" },
       "description": "Public organizational directory (no email PII)."
+    },
+    "/user_credentials/{userId}": {
+      "schema": { "$ref": "#/entities/UserCredential" },
+      "description": "Hashed PBKDF2-SHA256 login credentials keyed by userId."
     },
     "/users/{memberId}/private/{docId}": {
       "schema": { "$ref": "#/entities/MemberPrivateContact" },

@@ -22,10 +22,13 @@ import {
   ScaleDefinition,
   SelfAssessment,
   User,
+  UserCredential,
   WellbeingResponse,
   WohrxDatabaseState,
 } from '../types/bdc';
-import { INITIAL_WOHRX_DB, ROLES_SEED } from './seedData';
+import { createPasswordCredentialRecord } from '../utils/authCrypto';
+import { DEFAULT_USER_LEGAJOS, normalizeLegajoKey } from '../utils/legajos';
+import { INITIAL_WOHRX_DB, ROLES_SEED, USERS_SEED } from './seedData';
 
 function cleanValue(val: unknown): unknown {
   if (Array.isArray(val)) {
@@ -98,6 +101,25 @@ export async function bootstrapFirestoreDatabase(
     });
   }
 
+  const defaultCredInputs = seed.users
+    .filter((u) => u.active && (Boolean(u.legajo) || u.id === 'u_mario'))
+    .map((u) => ({
+      userId: u.id,
+      legajo: u.legajo ?? 'mario',
+      plainPassword: '123456',
+      updatedBy: 'system',
+    }));
+
+  const defaultCreds = await Promise.all(
+    defaultCredInputs.map((input) => createPasswordCredentialRecord(input))
+  );
+  for (const cred of defaultCreds) {
+    ops.push({
+      path: `user_credentials/${cred.id}`,
+      data: stripUndefined({ ...cred }),
+    });
+  }
+
   for (const ma of seed.mentorAssignments) {
     ops.push({
       path: `mentor_assignments/${ma.id}`,
@@ -165,7 +187,7 @@ export async function bootstrapFirestoreDatabase(
         entityId: 'tpl_bdc_v1_0',
         action: 'bootstrap_clean',
         summary:
-          'Administrador inicializó el prototipo compartido Wohrx BDC en limpio (19 cuentas + BDC mensual v1.0).',
+          'Administrador inicializó el prototipo compartido Wohrx BDC en limpio (18 cuentas + BDC mensual v1.0).',
         timestamp: now,
       },
     });
@@ -257,6 +279,7 @@ async function safeGetDocs<T>(
 export async function loadSharedDatabaseState(): Promise<WohrxDatabaseState> {
   const [
     users,
+    userCredentials,
     mentorAssignments,
     scales,
     formTemplates,
@@ -270,6 +293,10 @@ export async function loadSharedDatabaseState(): Promise<WohrxDatabaseState> {
     auditLogs,
   ] = await Promise.all([
     safeGetDocs<User>(query(collection(db, 'users'), limit(100)), 'users'),
+    safeGetDocs<UserCredential>(
+      query(collection(db, 'user_credentials'), limit(250)),
+      'user_credentials'
+    ),
     safeGetDocs<MentorAssignment>(
       query(collection(db, 'mentor_assignments'), limit(250)),
       'mentor_assignments'
@@ -319,6 +346,7 @@ export async function loadSharedDatabaseState(): Promise<WohrxDatabaseState> {
   return {
     roles: ROLES_SEED,
     users: [...users].sort((a, b) => a.name.localeCompare(b.name, 'es')),
+    userCredentials,
     mentorAssignments,
     scales,
     formTemplates: [...formTemplates].sort((a, b) => a.versionNumber - b.versionNumber),
@@ -334,6 +362,151 @@ export async function loadSharedDatabaseState(): Promise<WohrxDatabaseState> {
       b.createdAt.localeCompare(a.createdAt)
     ),
     auditLogs: [...auditLogs].sort((a, b) => b.timestamp.localeCompare(a.timestamp)),
+  };
+}
+
+/**
+ * Garantiza que:
+ * 1) Exista la cuenta administrador y los legajos iniciales por defecto (sin asignar legajo a Mario).
+ * 2) Las cuentas iniciales (administrador, Mario y los 16 integrantes con legajo) reciban su hash PBKDF2
+ *    correspondiente a "123456" únicamente si todavía no tienen credencial en Firestore.
+ *    Nunca sobrescribe contraseñas existentes ni guarda texto plano.
+ */
+export async function ensureDefaultCredentialsAndLegajos(
+  state: WohrxDatabaseState
+): Promise<WohrxDatabaseState> {
+  const now = new Date().toISOString();
+  let nextUsers = [...state.users];
+  let nextCredentials = [...(state.userCredentials ?? [])];
+  let nextMentorAssignments = [...state.mentorAssignments];
+  const ops: Array<{ path: string; data: Record<string, unknown> }> = [];
+
+  // Dar de baja en Firestore a u_jennifer y su asignación directa si todavía estuvieran activos
+  const jenniferUser = nextUsers.find((u) => u.id === 'u_jennifer');
+  if (jenniferUser?.active) {
+    const deactivatedJennifer: User = { ...jenniferUser, active: false };
+    nextUsers = nextUsers.map((u) => (u.id === 'u_jennifer' ? deactivatedJennifer : u));
+    ops.push({
+      path: 'users/u_jennifer',
+      data: stripUndefined({ ...deactivatedJennifer, updatedAt: now }),
+    });
+  }
+  nextMentorAssignments = nextMentorAssignments.map((ma) => {
+    if (ma.collaboratorId === 'u_jennifer' && ma.active) {
+      const deactivatedMa: MentorAssignment = { ...ma, active: false };
+      ops.push({
+        path: `mentor_assignments/${ma.id}`,
+        data: stripUndefined({ ...deactivatedMa }),
+      });
+      return deactivatedMa;
+    }
+    return ma;
+  });
+
+  // Asegurar que exista la cuenta de sistema administrador si faltara en Firestore
+  const adminSeed = USERS_SEED.find((u) => u.id === 'u_admin');
+  if (adminSeed) {
+    const existingAdminIdx = nextUsers.findIndex((u) => u.id === 'u_admin');
+    if (existingAdminIdx < 0) {
+      nextUsers.push(adminSeed);
+      ops.push({
+        path: `users/${adminSeed.id}`,
+        data: stripUndefined({ ...adminSeed, updatedAt: now }),
+      });
+    } else if (!nextUsers[existingAdminIdx].legajo) {
+      const updated = { ...nextUsers[existingAdminIdx], legajo: adminSeed.legajo };
+      nextUsers[existingAdminIdx] = updated;
+      ops.push({
+        path: `users/${updated.id}`,
+        data: stripUndefined({ ...updated, updatedAt: now }),
+      });
+    }
+  }
+
+  // Asegurar legajos por defecto para usuarios activos sin legajo (Mario permanece sin legajo)
+  const usedLegajoKeys = new Set(
+    nextUsers
+      .filter((u) => u.active && u.legajo)
+      .map((u) => normalizeLegajoKey(u.legajo!))
+  );
+
+  nextUsers = nextUsers.map((u) => {
+    if (!u.active || u.legajo) return u;
+    const defaultLegajo = DEFAULT_USER_LEGAJOS[u.id];
+    if (!defaultLegajo) return u;
+    const key = normalizeLegajoKey(defaultLegajo);
+    if (usedLegajoKeys.has(key)) return u;
+    usedLegajoKeys.add(key);
+    const updatedUser: User = { ...u, legajo: defaultLegajo };
+    ops.push({
+      path: `users/${updatedUser.id}`,
+      data: stripUndefined({ ...updatedUser, updatedAt: now }),
+    });
+    return updatedUser;
+  });
+
+  // Crear credenciales iniciales ("123456" en hash PBKDF2-SHA256) solo si aún no existen
+  const existingCredUserIds = new Set(nextCredentials.map((c) => c.userId));
+  const pendingCredTargets: Array<{ userId: string; legajo: string }> = [];
+
+  for (const u of nextUsers) {
+    if (!u.active || existingCredUserIds.has(u.id)) continue;
+    if (u.id === 'u_admin') {
+      pendingCredTargets.push({ userId: u.id, legajo: u.legajo ?? 'administrador' });
+    } else if (u.id === 'u_mario') {
+      pendingCredTargets.push({ userId: u.id, legajo: u.legajo ?? 'mario' });
+    } else if (DEFAULT_USER_LEGAJOS[u.id] && u.legajo) {
+      pendingCredTargets.push({ userId: u.id, legajo: u.legajo });
+    }
+  }
+
+  if (pendingCredTargets.length > 0) {
+    const createdCreds = await Promise.all(
+      pendingCredTargets.map((target) =>
+        createPasswordCredentialRecord({
+          userId: target.userId,
+          legajo: target.legajo,
+          plainPassword: '123456',
+          updatedBy: 'system',
+        })
+      )
+    );
+    for (const cred of createdCreds) {
+      nextCredentials.push(cred);
+      ops.push({
+        path: `user_credentials/${cred.id}`,
+        data: stripUndefined({ ...cred }),
+      });
+    }
+  }
+
+  // Sincronizar legajo en user_credentials si cambió en el documento User
+  nextCredentials = nextCredentials.map((cred) => {
+    const user = nextUsers.find((u) => u.id === cred.userId);
+    if (user?.legajo && normalizeLegajoKey(user.legajo) !== cred.legajo) {
+      const synced = {
+        ...cred,
+        legajo: normalizeLegajoKey(user.legajo),
+        updatedAt: now,
+      };
+      ops.push({
+        path: `user_credentials/${synced.id}`,
+        data: stripUndefined({ ...synced }),
+      });
+      return synced;
+    }
+    return cred;
+  });
+
+  if (ops.length > 0) {
+    await commitChunkedWrites(ops);
+  }
+
+  return {
+    ...state,
+    users: [...nextUsers].sort((a, b) => a.name.localeCompare(b.name, 'es')),
+    userCredentials: nextCredentials,
+    mentorAssignments: nextMentorAssignments,
   };
 }
 
@@ -571,16 +744,30 @@ export async function fsCreateUser(params: {
 
 export async function fsUpdateUserAccess(params: {
   user: User;
+  updatedCredential?: UserCredential;
   deactivatedAssignmentIds?: string[];
   nextAssignment?: MentorAssignment;
   updatedReviews?: LeaderReview[];
   auditLog: AuditLog;
 }): Promise<void> {
-  const { user, deactivatedAssignmentIds, nextAssignment, updatedReviews, auditLog } = params;
+  const {
+    user,
+    updatedCredential,
+    deactivatedAssignmentIds,
+    nextAssignment,
+    updatedReviews,
+    auditLog,
+  } = params;
   const now = new Date().toISOString();
   const batch = writeBatch(db);
 
   batch.set(doc(db, 'users', user.id), stripUndefined({ ...user, updatedAt: now }));
+  if (updatedCredential) {
+    batch.set(
+      doc(db, 'user_credentials', updatedCredential.id),
+      stripUndefined({ ...updatedCredential })
+    );
+  }
   if (deactivatedAssignmentIds) {
     for (const id of deactivatedAssignmentIds) {
       batch.update(doc(db, 'mentor_assignments', id), { active: false });
@@ -604,6 +791,53 @@ export async function fsUpdateUserAccess(params: {
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, `users/${user.id}`);
   }
+}
+
+export async function fsSaveUserCredential(params: {
+  credential: UserCredential;
+  auditLog: AuditLog;
+}): Promise<void> {
+  const { credential, auditLog } = params;
+  const batch = writeBatch(db);
+  batch.set(
+    doc(db, 'user_credentials', credential.id),
+    stripUndefined({ ...credential })
+  );
+  batch.set(doc(db, 'audit_logs', auditLog.id), stripUndefined({ ...auditLog }));
+  try {
+    await batch.commit();
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, `user_credentials/${credential.id}`);
+  }
+}
+
+export async function fsBulkUpdateLegajos(params: {
+  updatedUsers: User[];
+  updatedCredentials: UserCredential[];
+  auditLog: AuditLog;
+}): Promise<void> {
+  const { updatedUsers, updatedCredentials, auditLog } = params;
+  const now = new Date().toISOString();
+  const ops: Array<{ path: string; data: Record<string, unknown> }> = [];
+
+  for (const u of updatedUsers) {
+    ops.push({
+      path: `users/${u.id}`,
+      data: stripUndefined({ ...u, updatedAt: now }),
+    });
+  }
+  for (const cred of updatedCredentials) {
+    ops.push({
+      path: `user_credentials/${cred.id}`,
+      data: stripUndefined({ ...cred }),
+    });
+  }
+  ops.push({
+    path: `audit_logs/${auditLog.id}`,
+    data: stripUndefined({ ...auditLog }),
+  });
+
+  await commitChunkedWrites(ops);
 }
 
 export async function fsDeactivateUser(params: {

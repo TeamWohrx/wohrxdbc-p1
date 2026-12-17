@@ -67,7 +67,7 @@ const WohrxShell: React.FC = () => {
     clearSyncError,
     syncing,
     refreshWorkspace,
-    loginAsUser,
+    switchAccountAsPrimaryAdmin,
     logout,
   } = useBdc();
   const [section, setSection] = useState<NavSection>('self_assessment');
@@ -259,31 +259,33 @@ const WohrxShell: React.FC = () => {
           })}
         </nav>
 
-        {/* Cambio rápido de cuenta (prototipo) + sincronización */}
+        {/* Cambio rápido de cuenta (solo Administrador principal) + sincronización */}
         <div className="p-4 border-t border-white/10 space-y-3 bg-[#0a1f47]">
-          <div className="space-y-1.5">
-            <label
-              htmlFor="desktop-account-switcher"
-              className="text-[11px] font-medium text-blue-200/80 flex items-center gap-1.5"
-            >
-              <Users className="w-3.5 h-3.5 text-pink-400" />
-              <span>Cambiar cuenta</span>
-            </label>
-            <select
-              id="desktop-account-switcher"
-              value={currentUser.id}
-              onChange={(e) => loginAsUser(e.target.value)}
-              className="w-full px-2.5 py-1.5 text-xs bg-[#153673] border border-white/15 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-blue-400"
-            >
-              {activeUsers.map((u) => (
-                <option key={u.id} value={u.id} className="bg-[#0f2a5c] text-white">
-                  {u.isSystemAccount
-                    ? `${u.name} (Principal)`
-                    : `${u.name} · ${formatUserFunctions(u)}`}
-                </option>
-              ))}
-            </select>
-          </div>
+          {isPrimaryAdmin(currentUser) && (
+            <div className="space-y-1.5">
+              <label
+                htmlFor="desktop-account-switcher"
+                className="text-[11px] font-medium text-blue-200/80 flex items-center gap-1.5"
+              >
+                <Users className="w-3.5 h-3.5 text-pink-400" />
+                <span>Cambiar cuenta</span>
+              </label>
+              <select
+                id="desktop-account-switcher"
+                value={currentUser.id}
+                onChange={(e) => switchAccountAsPrimaryAdmin(e.target.value)}
+                className="w-full px-2.5 py-1.5 text-xs bg-[#153673] border border-white/15 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-blue-400"
+              >
+                {activeUsers.map((u) => (
+                  <option key={u.id} value={u.id} className="bg-[#0f2a5c] text-white">
+                    {u.isSystemAccount
+                      ? `${u.name} (Principal)`
+                      : `${u.name} · ${formatUserFunctions(u)}`}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
 
           <div className="flex items-center justify-between gap-2 pt-1">
             <button
@@ -333,7 +335,14 @@ const WohrxShell: React.FC = () => {
 
           <div className="flex items-center gap-4 shrink-0">
             <div className="hidden sm:block text-right">
-              <p className="text-xs font-semibold text-[#0f2a5c]">{currentUser.name}</p>
+              <p className="text-xs font-semibold text-[#0f2a5c]">
+                {currentUser.name}
+                {currentUser.legajo && (
+                  <span className="ml-1.5 font-mono text-[11px] font-normal text-slate-400">
+                    ({currentUser.legajo})
+                  </span>
+                )}
+              </p>
               <p className="text-xs text-slate-500">
                 {currentAreaLabel} · {formatUserFunctions(currentUser)}
               </p>
@@ -445,31 +454,33 @@ const WohrxShell: React.FC = () => {
               </nav>
 
               <div className="p-4 border-t border-white/10 space-y-3 bg-[#0a1f47]">
-                <div className="space-y-1">
-                  <label
-                    htmlFor="mobile-account-switcher"
-                    className="text-[11px] font-medium text-blue-200/80"
-                  >
-                    Cambiar cuenta
-                  </label>
-                  <select
-                    id="mobile-account-switcher"
-                    value={currentUser.id}
-                    onChange={(e) => {
-                      loginAsUser(e.target.value);
-                      setMobileMenuOpen(false);
-                    }}
-                    className="w-full px-2.5 py-2 text-xs bg-[#153673] border border-white/15 rounded-lg text-white"
-                  >
-                    {activeUsers.map((u) => (
-                      <option key={u.id} value={u.id} className="bg-[#0f2a5c] text-white">
-                        {u.isSystemAccount
-                          ? `${u.name} (Principal)`
-                          : `${u.name} · ${formatUserFunctions(u)}`}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+                {isPrimaryAdmin(currentUser) && (
+                  <div className="space-y-1">
+                    <label
+                      htmlFor="mobile-account-switcher"
+                      className="text-[11px] font-medium text-blue-200/80"
+                    >
+                      Cambiar cuenta
+                    </label>
+                    <select
+                      id="mobile-account-switcher"
+                      value={currentUser.id}
+                      onChange={(e) => {
+                        switchAccountAsPrimaryAdmin(e.target.value);
+                        setMobileMenuOpen(false);
+                      }}
+                      className="w-full px-2.5 py-2 text-xs bg-[#153673] border border-white/15 rounded-lg text-white"
+                    >
+                      {activeUsers.map((u) => (
+                        <option key={u.id} value={u.id} className="bg-[#0f2a5c] text-white">
+                          {u.isSystemAccount
+                            ? `${u.name} (Principal)`
+                            : `${u.name} · ${formatUserFunctions(u)}`}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
                 <div className="flex items-center justify-between">
                   <button
                     type="button"

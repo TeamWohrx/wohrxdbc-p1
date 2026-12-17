@@ -47,9 +47,10 @@ service cloud.firestore {
 
     function isValidUser(data) {
       return data.keys().hasAll(['id', 'name', 'email', 'title', 'area', 'roles', 'projects', 'active', 'avatarInitials'])
-        && data.keys().hasOnly(['id', 'name', 'email', 'title', 'area', 'roles', 'projects', 'active', 'avatarInitials', 'isSystemAccount', 'allowLeaderOnly', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'name', 'legajo', 'email', 'title', 'area', 'roles', 'projects', 'active', 'avatarInitials', 'isSystemAccount', 'allowLeaderOnly', 'updatedAt'])
         && isValidId(data.id)
         && isNonEmptyString(data.name, 120)
+        && (!('legajo' in data) || (isValidId(data.legajo) && data.legajo.size() <= 40))
         && isNonEmptyString(data.email, 200)
         && isShortString(data.title, 120)
         && isValidAreaValue(data.area)
@@ -61,6 +62,22 @@ service cloud.firestore {
         && data.projects.size() <= 15
         && data.active is bool
         && isNonEmptyString(data.avatarInitials, 4);
+    }
+
+    function isValidUserCredential(data) {
+      return data.keys().hasAll(['id', 'userId', 'legajo', 'passwordSalt', 'passwordHash', 'algorithm', 'iterations', 'updatedAt', 'updatedBy'])
+        && data.keys().hasOnly(['id', 'userId', 'legajo', 'passwordSalt', 'passwordHash', 'algorithm', 'iterations', 'updatedAt', 'updatedBy'])
+        && isValidId(data.id)
+        && isValidId(data.userId)
+        && isValidId(data.legajo)
+        && data.legajo.size() <= 40
+        && isNonEmptyString(data.passwordSalt, 128)
+        && isNonEmptyString(data.passwordHash, 256)
+        && data.algorithm == 'PBKDF2-SHA256'
+        && data.iterations is number
+        && data.iterations >= 10000
+        && isNonEmptyString(data.updatedAt, 40)
+        && isValidId(data.updatedBy);
     }
 
     function isValidMentorAssignment(data) {
@@ -196,6 +213,16 @@ service cloud.firestore {
       allow get: if isValidId(docId);
       allow list: if isBoundedList();
       allow create, update: if isValidId(docId) && isValidUser(incoming()) && incoming().id == docId;
+      allow delete: if false;
+    }
+
+    match /user_credentials/{docId} {
+      allow get: if isValidId(docId);
+      allow list: if isBoundedList();
+      allow create, update: if isValidId(docId)
+        && isValidUserCredential(incoming())
+        && incoming().id == docId
+        && incoming().userId == docId;
       allow delete: if false;
     }
 

@@ -2,10 +2,14 @@ import React, { useMemo, useState } from 'react';
 import {
   AlertCircle,
   AlertTriangle,
+  Check,
   CheckCircle2,
+  Copy,
   Download,
   FileText,
+  FileUp,
   History,
+  KeyRound,
   Lock,
   Pencil,
   Plus,
@@ -13,10 +17,20 @@ import {
   Shield,
   ShieldCheck,
   Trash2,
+  Upload,
   X,
 } from 'lucide-react';
 import { useBdc } from '../context/BdcContext';
 import { AreaName, AuditLog, HrReportPayload, RoleId, User } from '../types/bdc';
+import {
+  buildLegajoImportPreview,
+  INITIAL_WOHRX_LEGAJOS_TEXT,
+  LegajoImportPreviewItem,
+  normalizeLegajo,
+  normalizeLegajoKey,
+  parseLegajoImportText,
+  validateLegajoFormat,
+} from '../utils/legajos';
 import { CycleManagementPanel } from './CycleManagementPanel';
 import { TemplateAdminPanel } from './TemplateAdminPanel';
 import {
@@ -138,6 +152,9 @@ function formatAuditActionLabel(action: string): string {
     create: 'Alta',
     create_user: 'Alta de colaborador',
     update: 'Actualización',
+    generate_password: 'Contraseña generada',
+    regenerate_password: 'Contraseña regenerada',
+    bulk_import_legajos: 'Carga de legajos',
     grant_admin: 'Permiso Admin asignado',
     revoke_admin: 'Permiso Admin quitado',
     update_roles_permissions: 'Cambio de permisos',
@@ -179,6 +196,8 @@ export const AdminView: React.FC<AdminViewProps> = ({ activeTab, onSelectTab }) 
     getMentorOf,
     createUser,
     updateUserAccess,
+    generateUserPassword,
+    bulkImportLegajos,
     deleteUser,
     markNotificationRead,
     markAllNotificationsRead,
@@ -191,6 +210,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ activeTab, onSelectTab }) 
   // Modal de edición integral de colaborador
   const [editingUser, setEditingUser] = useState<User | null>(null);
   const [editName, setEditName] = useState('');
+  const [editLegajo, setEditLegajo] = useState('');
   const [editTitle, setEditTitle] = useState('');
   const [editEmail, setEditEmail] = useState('');
   const [editArea, setEditArea] = useState<AreaName>('Tecnología y Proyectos Digitales');
@@ -210,12 +230,30 @@ export const AdminView: React.FC<AdminViewProps> = ({ activeTab, onSelectTab }) 
   // Nuevo usuario
   const [showNewUser, setShowNewUser] = useState(false);
   const [newName, setNewName] = useState('');
+  const [newLegajo, setNewLegajo] = useState('');
   const [newEmail, setNewEmail] = useState('');
   const [newTitle, setNewTitle] = useState('');
   const [newArea, setNewArea] = useState<AreaName>('Tecnología y Proyectos Digitales');
   const [newRoles, setNewRoles] = useState<RoleId[]>(['collaborator']);
   const [newProjects, setNewProjects] = useState('Portal Clientes');
   const [newMentorId, setNewMentorId] = useState('u_alvaro');
+
+  // Contraseña generada (se muestra una sola vez)
+  const [generatingPasswordForId, setGeneratingPasswordForId] = useState<string | null>(null);
+  const [generatedPasswordModal, setGeneratedPasswordModal] = useState<{
+    userName: string;
+    legajo: string;
+    password: string;
+    copied: boolean;
+  } | null>(null);
+
+  // Importador masivo de legajos (solo Administrador principal)
+  const [showLegajoImporter, setShowLegajoImporter] = useState(false);
+  const [legajoImportText, setLegajoImportText] = useState('');
+  const [importPreviewItems, setImportPreviewItems] = useState<
+    Array<LegajoImportPreviewItem & { resolvedUserId: string; editedLegajo: string }>
+  >([]);
+  const [importerError, setImporterError] = useState('');
 
   // Confirmación cuando una persona supera 2 funciones asignadas
   const [pendingRoleConfirm, setPendingRoleConfirm] = useState<{
@@ -374,6 +412,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ activeTab, onSelectTab }) 
     const mentorName = getMentorOf(u.id)?.name.toLowerCase() ?? '';
     return (
       u.name.toLowerCase().includes(q) ||
+      (u.legajo ?? '').toLowerCase().includes(q) ||
       u.title.toLowerCase().includes(q) ||
       u.email.toLowerCase().includes(q) ||
       (u.area ?? '').toLowerCase().includes(q) ||
@@ -385,15 +424,179 @@ export const AdminView: React.FC<AdminViewProps> = ({ activeTab, onSelectTab }) 
   const hasActiveUserFilters =
     userSearch.trim() !== '' || userAreaFilter !== 'all' || userRoleFilter !== 'all';
 
+  const credentialByUserId = useMemo(() => {
+    const map = new Map<string, boolean>();
+    for (const cred of db.userCredentials ?? []) {
+      map.set(cred.userId, true);
+    }
+    return map;
+  }, [db.userCredentials]);
+
   const clearFeedback = () => {
     setActionError('');
     setActionSuccess('');
+  };
+
+  const handleGeneratePassword = async (u: User) => {
+    clearFeedback();
+    setGeneratingPasswordForId(u.id);
+    try {
+      const res = await generateUserPassword(u.id);
+      if (!res.ok) {
+        setActionError(res.error);
+        return;
+      }
+      setGeneratedPasswordModal({
+        userName: res.userName,
+        legajo: res.legajo,
+        password: res.password,
+        copied: false,
+      });
+      setActionSuccess(
+        `Se generó una nueva contraseña para ${res.userName} (legajo ${res.legajo}).`
+      );
+    } finally {
+      setGeneratingPasswordForId(null);
+    }
+  };
+
+  const handleCopyGeneratedPassword = async (onlyPassword = false) => {
+    if (!generatedPasswordModal) return;
+    const text = onlyPassword
+      ? generatedPasswordModal.password
+      : `Legajo: ${generatedPasswordModal.legajo}\nContraseña: ${generatedPasswordModal.password}`;
+    try {
+      await navigator.clipboard.writeText(text);
+      setGeneratedPasswordModal((prev) => (prev ? { ...prev, copied: true } : prev));
+    } catch {
+      setActionError('No se pudo copiar al portapapeles. Copiala manualmente desde el cuadro.');
+    }
+  };
+
+  const handleRunLegajoPreview = (rawInput?: string) => {
+    setImporterError('');
+    const sourceText = rawInput ?? legajoImportText;
+    const parsed = parseLegajoImportText(sourceText);
+    if (parsed.length === 0) {
+      setImportPreviewItems([]);
+      setImporterError('Pegá o cargá al menos una fila con nombre y número de legajo.');
+      return;
+    }
+    const preview = buildLegajoImportPreview(parsed, db.users);
+    setImportPreviewItems(
+      preview.map((item) => ({
+        ...item,
+        resolvedUserId: item.matchedUserId ?? '',
+        editedLegajo: item.legajo,
+      }))
+    );
+  };
+
+  const handleLegajoFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const content = await file.text();
+    setLegajoImportText(content);
+    handleRunLegajoPreview(content);
+    e.target.value = '';
+  };
+
+  const previewRowAnalysis = useMemo(() => {
+    const legajoCounts = new Map<string, number>();
+    const userCounts = new Map<string, number>();
+
+    for (const row of importPreviewItems) {
+      if (!row.resolvedUserId) continue;
+      const key = normalizeLegajoKey(row.editedLegajo);
+      if (key) legajoCounts.set(key, (legajoCounts.get(key) ?? 0) + 1);
+      userCounts.set(row.resolvedUserId, (userCounts.get(row.resolvedUserId) ?? 0) + 1);
+    }
+
+    const assignedUserIds = new Set(
+      importPreviewItems.map((r) => r.resolvedUserId).filter(Boolean)
+    );
+
+    return importPreviewItems.map((row) => {
+      if (!row.resolvedUserId) {
+        return {
+          error:
+            row.status === 'invalid'
+              ? row.reason ?? 'Formato de legajo inválido'
+              : row.status === 'ambiguous'
+                ? 'Seleccioná a qué integrante corresponde'
+                : 'Sin asignar (se omitirá si lo dejás así)',
+          isBlocking: false,
+        };
+      }
+      const fmt = validateLegajoFormat(row.editedLegajo);
+      if (!fmt.ok) {
+        return { error: fmt.error, isBlocking: true };
+      }
+      const key = normalizeLegajoKey(row.editedLegajo);
+      if ((legajoCounts.get(key) ?? 0) > 1) {
+        return { error: `Legajo "${row.editedLegajo}" repetido en esta carga.`, isBlocking: true };
+      }
+      if ((userCounts.get(row.resolvedUserId) ?? 0) > 1) {
+        return { error: 'Este integrante está asignado en más de una fila.', isBlocking: true };
+      }
+      const externalOwner = db.users.find(
+        (u) =>
+          u.active &&
+          !assignedUserIds.has(u.id) &&
+          u.id !== row.resolvedUserId &&
+          u.legajo &&
+          normalizeLegajoKey(u.legajo) === key
+      );
+      if (externalOwner) {
+        return {
+          error: `El legajo "${row.editedLegajo}" ya pertenece a ${externalOwner.name}.`,
+          isBlocking: true,
+        };
+      }
+      return { error: null, isBlocking: false };
+    });
+  }, [importPreviewItems, db.users]);
+
+  const hasBlockingPreviewError = previewRowAnalysis.some((a) => a.isBlocking);
+  const readyAssignmentsCount = importPreviewItems.filter(
+    (r, idx) => Boolean(r.resolvedUserId) && !previewRowAnalysis[idx]?.isBlocking
+  ).length;
+
+  const handleConfirmBulkLegajos = () => {
+    setImporterError('');
+    clearFeedback();
+    if (hasBlockingPreviewError) {
+      setImporterError('Corregí los conflictos marcados en rojo antes de guardar.');
+      return;
+    }
+    const assignments = importPreviewItems
+      .filter((r) => Boolean(r.resolvedUserId))
+      .map((r) => ({
+        userId: r.resolvedUserId,
+        legajo: normalizeLegajo(r.editedLegajo),
+      }));
+
+    if (assignments.length === 0) {
+      setImporterError('Asigná al menos un integrante antes de guardar.');
+      return;
+    }
+
+    const res = bulkImportLegajos(assignments);
+    if (!res.ok) {
+      setImporterError(res.error);
+      return;
+    }
+    setActionSuccess(`Se guardaron los legajos de ${assignments.length} integrante(s) en Firestore.`);
+    setShowLegajoImporter(false);
+    setImportPreviewItems([]);
+    setLegajoImportText('');
   };
 
   const executeCreateUser = () => {
     clearFeedback();
     const result = createUser({
       name: newName,
+      legajo: primaryAdmin ? newLegajo : undefined,
       email: newEmail,
       title: newTitle || 'Integrante',
       area: newArea,
@@ -410,6 +613,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ activeTab, onSelectTab }) 
     }
     setActionSuccess(`Se creó la cuenta de ${newName.trim()} y quedó registrada en auditoría.`);
     setNewName('');
+    setNewLegajo('');
     setNewEmail('');
     setNewTitle('');
     setNewRoles(['collaborator']);
@@ -437,6 +641,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ activeTab, onSelectTab }) 
     setEditError('');
     setEditingUser(u);
     setEditName(u.name);
+    setEditLegajo(u.legajo ?? '');
     setEditTitle(u.title);
     setEditEmail(u.email);
     setEditArea(u.area ?? ALL_AREAS[0]);
@@ -460,6 +665,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ activeTab, onSelectTab }) 
     const res = updateUserAccess({
       userId: editingUser.id,
       name: editName,
+      legajo: primaryAdmin ? editLegajo : undefined,
       title: editTitle,
       email: editEmail,
       roles: editRoles,
@@ -570,18 +776,283 @@ export const AdminView: React.FC<AdminViewProps> = ({ activeTab, onSelectTab }) 
             <p className="text-xs text-slate-600 tabular-nums">
               {visiblePeople.length} personas activas registradas en Wohrx
             </p>
-            <button
-              type="button"
-              onClick={() => {
-                setShowNewUser((s) => !s);
-                clearFeedback();
-              }}
-              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#0b4da2] hover:bg-[#093d82] rounded-lg whitespace-nowrap shrink-0 self-start sm:self-center"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>Nuevo usuario</span>
-            </button>
+            <div className="flex flex-wrap items-center gap-2 self-start sm:self-center">
+              {primaryAdmin && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowLegajoImporter((s) => !s);
+                    setImporterError('');
+                    clearFeedback();
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#0f2a5c] bg-white hover:bg-blue-50 border border-slate-300 rounded-lg whitespace-nowrap"
+                >
+                  <Upload className="w-3.5 h-3.5 text-[#0b4da2]" />
+                  <span>Importar legajos</span>
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  setShowNewUser((s) => !s);
+                  clearFeedback();
+                }}
+                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#0b4da2] hover:bg-[#093d82] rounded-lg whitespace-nowrap shrink-0"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Nuevo usuario</span>
+              </button>
+            </div>
           </div>
+
+          {primaryAdmin && showLegajoImporter && (
+            <section className="bg-white border border-blue-200 rounded-xl p-6 space-y-4 shadow-xs">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <h2 className="text-sm font-bold text-[#0f2a5c]">
+                    Carga masiva de legajos (vista previa antes de guardar)
+                  </h2>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Pegá el listado (Nombre y Legajo) o subí un CSV/TXT. Emparejamos por nombre ignorando tildes, mayúsculas y orden Nombre/Apellido.
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setLegajoImportText(INITIAL_WOHRX_LEGAJOS_TEXT);
+                      handleRunLegajoPreview(INITIAL_WOHRX_LEGAJOS_TEXT);
+                    }}
+                    className="px-3 py-1.5 text-xs font-medium text-[#0b4da2] bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-lg"
+                  >
+                    Cargar listado Wohrx (16)
+                  </button>
+                  <label className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg cursor-pointer">
+                    <FileUp className="w-3.5 h-3.5" />
+                    <span>Subir CSV / TXT</span>
+                    <input
+                      type="file"
+                      accept=".csv,.tsv,.txt"
+                      onChange={(e) => void handleLegajoFileUpload(e)}
+                      className="sr-only"
+                    />
+                  </label>
+                </div>
+              </div>
+
+              <textarea
+                rows={5}
+                value={legajoImportText}
+                onChange={(e) => setLegajoImportText(e.target.value)}
+                placeholder={'Ejemplo:\nCamila Correa\tWHX4817\nWunkhaus Martín\tWHX2649'}
+                className="w-full px-3.5 py-2.5 text-xs font-mono border border-slate-200 rounded-lg bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0b4da2]"
+              />
+
+              {importerError && (
+                <div
+                  role="alert"
+                  className="flex items-start gap-2 bg-red-50 border border-red-200 text-red-800 rounded-xl px-3.5 py-2.5 text-xs"
+                >
+                  <AlertCircle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
+                  <span>{importerError}</span>
+                </div>
+              )}
+
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <button
+                  type="button"
+                  onClick={() => handleRunLegajoPreview()}
+                  className="px-4 py-2 text-xs font-semibold text-white bg-[#0b4da2] hover:bg-[#093d82] rounded-lg"
+                >
+                  Previsualizar emparejamiento
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowLegajoImporter(false);
+                    setImportPreviewItems([]);
+                    setImporterError('');
+                  }}
+                  className="px-3 py-2 text-xs text-slate-600 hover:text-slate-900"
+                >
+                  Cerrar
+                </button>
+              </div>
+
+              {importPreviewItems.length > 0 && (
+                <div className="border-t border-slate-200 pt-4 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-2 text-xs">
+                      <span className="px-2.5 py-1 rounded bg-emerald-50 text-emerald-800 border border-emerald-200 font-medium">
+                        {importPreviewItems.filter((r) => r.status === 'matched').length} emparejado(s)
+                      </span>
+                      {importPreviewItems.some(
+                        (r) => r.status === 'unmatched' || r.status === 'ambiguous'
+                      ) && (
+                        <span className="px-2.5 py-1 rounded bg-amber-50 text-amber-800 border border-amber-200 font-medium">
+                          {
+                            importPreviewItems.filter(
+                              (r) => r.status === 'unmatched' || r.status === 'ambiguous'
+                            ).length
+                          }{' '}
+                          para revisar a mano
+                        </span>
+                      )}
+                      {hasBlockingPreviewError && (
+                        <span className="px-2.5 py-1 rounded bg-red-50 text-red-800 border border-red-200 font-medium">
+                          Hay conflictos por resolver
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="border border-slate-200 rounded-xl overflow-x-auto max-h-80 overflow-y-auto">
+                    <table className="w-full text-xs">
+                      <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 sticky top-0">
+                        <tr>
+                          <th className="py-2.5 px-3 text-left font-medium">Nombre importado</th>
+                          <th className="py-2.5 px-3 text-left font-medium">Legajo</th>
+                          <th className="py-2.5 px-3 text-left font-medium">Estado</th>
+                          <th className="py-2.5 px-3 text-left font-medium">
+                            Integrante en Wohrx
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {importPreviewItems.map((item, idx) => {
+                          const analysis = previewRowAnalysis[idx];
+                          const isIssue =
+                            analysis?.isBlocking ||
+                            item.status === 'unmatched' ||
+                            item.status === 'ambiguous';
+                          const suggestedUser = item.suggestedUserId
+                            ? visiblePeople.find((u) => u.id === item.suggestedUserId)
+                            : undefined;
+
+                          return (
+                            <tr
+                              key={`${item.rowIndex}_${item.importedName}`}
+                              className={isIssue ? 'bg-amber-50/40' : 'bg-white'}
+                            >
+                              <td className="py-2.5 px-3 font-medium text-slate-800">
+                                {item.importedName}
+                              </td>
+                              <td className="py-2.5 px-3">
+                                <input
+                                  type="text"
+                                  value={item.editedLegajo}
+                                  onChange={(e) => {
+                                    const val = e.target.value;
+                                    setImportPreviewItems((prev) =>
+                                      prev.map((row, rIdx) =>
+                                        rIdx === idx ? { ...row, editedLegajo: val } : row
+                                      )
+                                    );
+                                  }}
+                                  className="w-28 px-2 py-1 font-mono text-xs border border-slate-200 rounded bg-white"
+                                />
+                              </td>
+                              <td className="py-2.5 px-3">
+                                {analysis?.isBlocking ? (
+                                  <span className="inline-flex px-2 py-0.5 rounded bg-red-50 text-red-700 border border-red-200 font-medium">
+                                    Conflicto
+                                  </span>
+                                ) : item.status === 'matched' && item.resolvedUserId ? (
+                                  <span className="inline-flex px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200 font-medium">
+                                    Emparejado
+                                  </span>
+                                ) : item.status === 'ambiguous' ? (
+                                  <span className="inline-flex px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 font-medium">
+                                    Ambiguo
+                                  </span>
+                                ) : (
+                                  <span className="inline-flex px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200 font-medium">
+                                    No encontrado
+                                  </span>
+                                )}
+                                {analysis?.error && (
+                                  <p
+                                    className={`mt-1 text-[11px] ${
+                                      analysis.isBlocking ? 'text-red-700' : 'text-amber-800'
+                                    }`}
+                                  >
+                                    {analysis.error}
+                                  </p>
+                                )}
+                              </td>
+                              <td className="py-2.5 px-3 space-y-1">
+                                <select
+                                  value={item.resolvedUserId}
+                                  onChange={(e) => {
+                                    const nextId = e.target.value;
+                                    setImportPreviewItems((prev) =>
+                                      prev.map((row, rIdx) =>
+                                        rIdx === idx ? { ...row, resolvedUserId: nextId } : row
+                                      )
+                                    );
+                                  }}
+                                  className="w-full min-w-[210px] px-2.5 py-1.5 text-xs border border-slate-200 rounded bg-white"
+                                >
+                                  <option value="">— Omitir esta fila —</option>
+                                  {item.candidateUserIds.length > 1 && (
+                                    <optgroup label="Coincidencias ambiguas">
+                                      {item.candidateUserIds.map((cid) => {
+                                        const candidate = visiblePeople.find((u) => u.id === cid);
+                                        if (!candidate) return null;
+                                        return (
+                                          <option key={`cand_${cid}`} value={candidate.id}>
+                                            {candidate.name} ({candidate.area ?? 'Sin área'})
+                                          </option>
+                                        );
+                                      })}
+                                    </optgroup>
+                                  )}
+                                  {visiblePeople.map((person) => (
+                                    <option key={person.id} value={person.id}>
+                                      {person.name}
+                                      {person.legajo ? ` · actual: ${person.legajo}` : ''}
+                                    </option>
+                                  ))}
+                                </select>
+                                {!item.resolvedUserId && suggestedUser && (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setImportPreviewItems((prev) =>
+                                        prev.map((row, rIdx) =>
+                                          rIdx === idx
+                                            ? { ...row, resolvedUserId: suggestedUser.id }
+                                            : row
+                                        )
+                                      )
+                                    }
+                                    className="text-[11px] font-medium text-[#0b4da2] hover:underline"
+                                  >
+                                    Sugerido: asignar a {suggestedUser.name}
+                                  </button>
+                                )}
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+
+                  <div className="flex items-center justify-end gap-3">
+                    <button
+                      type="button"
+                      disabled={hasBlockingPreviewError || readyAssignmentsCount === 0}
+                      onClick={handleConfirmBulkLegajos}
+                      className="px-4 py-2 text-xs font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      Confirmar y guardar ({readyAssignmentsCount} legajo/s)
+                    </button>
+                  </div>
+                </div>
+              )}
+            </section>
+          )}
 
           {showNewUser && (
             <form
@@ -598,6 +1069,15 @@ export const AdminView: React.FC<AdminViewProps> = ({ activeTab, onSelectTab }) 
                   onChange={(e) => setNewName(e.target.value)}
                   className="px-3 py-2 text-sm border border-slate-200 rounded-lg"
                 />
+                {primaryAdmin && (
+                  <input
+                    type="text"
+                    placeholder="Número de legajo (ej. WHXN110)"
+                    value={newLegajo}
+                    onChange={(e) => setNewLegajo(e.target.value)}
+                    className="px-3 py-2 text-sm font-mono border border-slate-200 rounded-lg"
+                  />
+                )}
                 <input
                   type="email"
                   required
@@ -714,7 +1194,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ activeTab, onSelectTab }) 
                   type="text"
                   value={userSearch}
                   onChange={(e) => setUserSearch(e.target.value)}
-                  placeholder="Buscar por nombre, puesto, correo, líder o proyecto..."
+                  placeholder="Buscar por nombre, legajo, puesto, correo, líder o proyecto..."
                   className="w-full pl-8 pr-3 py-2 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0b4da2]"
                 />
               </div>
@@ -778,7 +1258,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ activeTab, onSelectTab }) 
                   <th className="py-3 px-4 text-left font-medium">Líder directo</th>
                   <th className="py-3 px-4 text-left font-medium">Funciones</th>
                   <th className="py-3 px-4 text-left font-medium">Proyectos</th>
-                  <th className="py-3 px-3 text-right font-medium w-20"></th>
+                  <th className="py-3 px-3 text-right font-medium w-28"></th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -792,6 +1272,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ activeTab, onSelectTab }) 
                   filteredPeople.map((u) => {
                   const mentor = getMentorOf(u.id);
                   const isLeaderOnly = Boolean(u.allowLeaderOnly);
+                  const hasCred = credentialByUserId.get(u.id) ?? false;
                   const directReportsCount = db.mentorAssignments.filter(
                     (m) =>
                       m.active &&
@@ -803,13 +1284,35 @@ export const AdminView: React.FC<AdminViewProps> = ({ activeTab, onSelectTab }) 
                   return (
                     <tr key={u.id} className="hover:bg-slate-50/70 align-top">
                       <td className="py-3.5 px-4">
-                        <p className="font-semibold text-slate-900">{u.name}</p>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <p className="font-semibold text-slate-900">{u.name}</p>
+                          {u.legajo ? (
+                            <span className="px-1.5 py-0.5 text-[11px] font-mono font-semibold rounded bg-blue-50 text-[#0f2a5c] border border-blue-200/80">
+                              {u.legajo}
+                            </span>
+                          ) : (
+                            <span className="px-1.5 py-0.5 text-[10px] rounded bg-amber-50 text-amber-800 border border-amber-200">
+                              Sin legajo
+                            </span>
+                          )}
+                        </div>
                         <p className="text-xs text-slate-600 mt-0.5">
                           {u.title || 'Sin cargo asignado'}
                         </p>
-                        <p className="text-xs text-slate-400 font-mono mt-0.5">
-                          {u.email || 'Sin correo'}
-                        </p>
+                        <div className="flex flex-wrap items-center gap-2 mt-0.5">
+                          <p className="text-xs text-slate-400 font-mono">
+                            {u.email || 'Sin correo'}
+                          </p>
+                          {primaryAdmin && (
+                            <span
+                              className={`text-[10px] font-medium ${
+                                hasCred ? 'text-emerald-700' : 'text-slate-400'
+                              }`}
+                            >
+                              · {hasCred ? 'Con contraseña' : 'Sin contraseña'}
+                            </span>
+                          )}
+                        </div>
                       </td>
 
                       <td className="py-3.5 px-4">
@@ -902,6 +1405,27 @@ export const AdminView: React.FC<AdminViewProps> = ({ activeTab, onSelectTab }) 
                           </div>
                         ) : (
                           <div className="inline-flex items-center justify-end gap-0.5">
+                            {primaryAdmin && (
+                              <button
+                                type="button"
+                                disabled={
+                                  (!u.legajo && !hasCred && !u.allowLeaderOnly) ||
+                                  generatingPasswordForId === u.id
+                                }
+                                onClick={() => void handleGeneratePassword(u)}
+                                title={
+                                  !u.legajo && !hasCred && !u.allowLeaderOnly
+                                    ? 'Asignale un legajo primero'
+                                    : hasCred
+                                      ? `Regenerar contraseña de ${u.name}`
+                                      : `Generar contraseña para ${u.name}`
+                                }
+                                aria-label={`Generar contraseña para ${u.name}`}
+                                className="p-1.5 text-slate-400 hover:text-emerald-700 hover:bg-emerald-50/70 rounded-md transition-colors disabled:opacity-35 disabled:cursor-not-allowed"
+                              >
+                                <KeyRound className="w-3.5 h-3.5" />
+                              </button>
+                            )}
                             <button
                               type="button"
                               onClick={() => openEditUserModal(u)}
@@ -993,6 +1517,21 @@ export const AdminView: React.FC<AdminViewProps> = ({ activeTab, onSelectTab }) 
                         className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0b4da2]"
                       />
                     </div>
+
+                    {primaryAdmin && (
+                      <div>
+                        <label className="block text-xs font-medium text-slate-700 mb-1">
+                          Número de legajo (usuario de ingreso)
+                        </label>
+                        <input
+                          type="text"
+                          value={editLegajo}
+                          onChange={(e) => setEditLegajo(e.target.value)}
+                          placeholder="Ej. WHX4817"
+                          className="w-full px-3 py-2 text-sm font-mono border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0b4da2]"
+                        />
+                      </div>
+                    )}
 
                     <div>
                       <label className="block text-xs font-medium text-slate-700 mb-1">
@@ -1162,6 +1701,94 @@ export const AdminView: React.FC<AdminViewProps> = ({ activeTab, onSelectTab }) 
                   </button>
                 </div>
               </form>
+            </div>
+          )}
+
+          {/* Modal de contraseña generada (se muestra una sola vez) */}
+          {primaryAdmin && generatedPasswordModal && (
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="generated-password-title"
+              className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-[#0a1f47]/60"
+            >
+              <div className="w-full max-w-md bg-white border border-slate-200 rounded-2xl shadow-xl overflow-hidden">
+                <div className="px-5 py-4 bg-[#0f2a5c] text-white flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2">
+                    <KeyRound className="w-4 h-4 text-pink-400" />
+                    <h3 id="generated-password-title" className="text-sm font-bold">
+                      Contraseña individual generada
+                    </h3>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setGeneratedPasswordModal(null)}
+                    aria-label="Cerrar"
+                    className="p-1 text-blue-200 hover:text-white rounded"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+
+                <div className="p-5 space-y-4 text-xs">
+                  <p className="text-slate-600 leading-relaxed">
+                    Credenciales de acceso para{' '}
+                    <span className="font-semibold text-slate-900">
+                      {generatedPasswordModal.userName}
+                    </span>
+                    :
+                  </p>
+
+                  <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-slate-500">Número de legajo</span>
+                      <span className="font-mono font-bold text-[#0f2a5c] text-sm">
+                        {generatedPasswordModal.legajo}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-200">
+                      <span className="text-slate-500">Contraseña</span>
+                      <span className="font-mono font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded text-sm tracking-wide select-all">
+                        {generatedPasswordModal.password}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="flex items-start gap-2 bg-amber-50 border border-amber-200 text-amber-900 rounded-xl px-3.5 py-2.5 leading-relaxed">
+                    <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
+                    <span>
+                      Esta contraseña se muestra <strong>una sola vez</strong> y no se guarda en texto plano. Copiala ahora para compartirla; si se pierde, deberás regenerar una nueva.
+                    </span>
+                  </div>
+                </div>
+
+                <div className="px-5 py-3.5 border-t border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-2">
+                  <button
+                    type="button"
+                    onClick={() => void handleCopyGeneratedPassword(false)}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-[#0b4da2] hover:bg-[#093d82] rounded-lg"
+                  >
+                    {generatedPasswordModal.copied ? (
+                      <>
+                        <Check className="w-3.5 h-3.5" />
+                        <span>¡Copiado!</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="w-3.5 h-3.5" />
+                        <span>Copiar legajo y contraseña</span>
+                      </>
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setGeneratedPasswordModal(null)}
+                    className="px-3.5 py-2 text-xs font-medium text-slate-600 hover:text-slate-900"
+                  >
+                    Ya la copié, cerrar
+                  </button>
+                </div>
+              </div>
             </div>
           )}
 

@@ -1,4 +1,5 @@
 import { AreaName, MentorAssignment, RoleId, User, ValidationResult } from '../types/bdc';
+import { normalizeLegajo, normalizeLegajoKey, validateLegajoFormat } from './legajos';
 import { isPrimaryAdmin } from './permissions';
 
 export function willExceedTwoRoles(roles: RoleId[]): boolean {
@@ -199,20 +200,52 @@ export function validateMentorAssignment(params: {
   return { ok: true };
 }
 
+export function validateUserLegajoUniqueness(params: {
+  legajo: string;
+  existingUsers: User[];
+  ignoreUserId?: string;
+}): ValidationResult {
+  const { legajo, existingUsers, ignoreUserId } = params;
+  const format = validateLegajoFormat(legajo);
+  if (!format.ok) return format;
+
+  const targetKey = normalizeLegajoKey(legajo);
+  const conflict = existingUsers.find(
+    (u) =>
+      u.active &&
+      u.id !== ignoreUserId &&
+      u.legajo &&
+      normalizeLegajoKey(u.legajo) === targetKey
+  );
+  if (conflict) {
+    return {
+      ok: false,
+      error: `El legajo "${normalizeLegajo(legajo)}" ya está asignado a ${conflict.name}.`,
+    };
+  }
+  return { ok: true };
+}
+
 export function validateNewUserCreation(params: {
   actor?: User | null;
   name: string;
+  legajo?: string;
   email: string;
   area: AreaName | null;
   roles: RoleId[];
   mentorId?: string;
   existingUsers: User[];
 }): ValidationResult {
-  const { actor, name, email, area, roles, mentorId, existingUsers } = params;
+  const { actor, name, legajo, email, area, roles, mentorId, existingUsers } = params;
   const uniqueRoles = Array.from(new Set(roles));
 
   if (!name.trim() || !email.trim()) {
     return { ok: false, error: 'Completá nombre y correo electrónico.' };
+  }
+
+  if (legajo !== undefined && legajo.trim().length > 0) {
+    const legCheck = validateUserLegajoUniqueness({ legajo, existingUsers });
+    if (!legCheck.ok) return legCheck;
   }
 
   if (

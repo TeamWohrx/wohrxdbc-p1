@@ -50,6 +50,7 @@ export const USERS_SEED: User[] = [
   {
     id: 'u_admin',
     name: 'Administrador',
+    legajo: 'administrador',
     email: 'administrador@wohrx.com',
     title: 'Cuenta de sistema',
     area: null,
@@ -60,7 +61,7 @@ export const USERS_SEED: User[] = [
     avatarInitials: 'AD',
   },
 
-  // Mario: única persona que es solo Líder (sin área, sin autoevaluación, nadie lo evalúa)
+  // Mario: única persona que es solo Líder (sin área, sin autoevaluación, nadie lo evalúa, sin legajo)
   {
     id: 'u_mario',
     name: 'Mario',
@@ -78,6 +79,7 @@ export const USERS_SEED: User[] = [
   {
     id: 'u_alvaro',
     name: 'Álvaro Vargas',
+    legajo: 'WHX1743',
     email: 'alvaro.vargas@wohrx.com',
     title: 'Coordinador general',
     area: 'Marketing y Business Development',
@@ -89,6 +91,7 @@ export const USERS_SEED: User[] = [
   {
     id: 'u_martin',
     name: 'Martín Wunkhaus',
+    legajo: 'WHX2649',
     email: 'martin.wunkhaus@wohrx.com',
     title: 'Especialista en Marketing y Business Development',
     area: 'Marketing y Business Development',
@@ -100,6 +103,7 @@ export const USERS_SEED: User[] = [
   {
     id: 'u_sofia',
     name: 'Sofía Caiguara',
+    legajo: 'WHXN109',
     email: 'sofia.caiguara@wohrx.com',
     title: 'Especialista en Growth y Contenidos',
     area: 'Marketing y Business Development',
@@ -113,6 +117,7 @@ export const USERS_SEED: User[] = [
   {
     id: 'u_betiana',
     name: 'Betiana Garnero',
+    legajo: 'WHXN104',
     email: 'betiana.garnero@wohrx.com',
     title: 'Especialista en Legal, Compliance & Governance',
     area: 'Legal, Compliance, Risk & Governance',
@@ -124,6 +129,7 @@ export const USERS_SEED: User[] = [
   {
     id: 'u_leandro',
     name: 'Leandro Yannelli',
+    legajo: 'WHXN106',
     email: 'leandro.yannelli@wohrx.com',
     title: 'Analista de Legal y Riesgos',
     area: 'Legal, Compliance, Risk & Governance',
@@ -137,6 +143,7 @@ export const USERS_SEED: User[] = [
   {
     id: 'u_camila',
     name: 'Camila Correa',
+    legajo: 'WHX4817',
     email: 'camila.correa@wohrx.com',
     title: 'Referente de Diseño e Identidad',
     area: 'Diseño e Identidad',
@@ -148,6 +155,7 @@ export const USERS_SEED: User[] = [
   {
     id: 'u_fiama',
     name: 'Fiama Mesa',
+    legajo: 'WHXN103',
     email: 'fiama.mesa@wohrx.com',
     title: 'Diseñadora Visual y UX/UI',
     area: 'Diseño e Identidad',
@@ -161,6 +169,7 @@ export const USERS_SEED: User[] = [
   {
     id: 'u_zoe',
     name: 'Zoe Padilla',
+    legajo: 'WHX5631',
     email: 'zoe.padilla@wohrx.com',
     title: 'Analista de Operaciones',
     area: 'RRHH y Operaciones',
@@ -172,6 +181,7 @@ export const USERS_SEED: User[] = [
   {
     id: 'u_malena',
     name: 'Malena Duarte',
+    legajo: 'WHX4076',
     email: 'malena.duarte@wohrx.com',
     title: 'Especialista en Talento y Clima',
     area: 'RRHH y Operaciones',
@@ -183,6 +193,7 @@ export const USERS_SEED: User[] = [
   {
     id: 'u_valentin',
     name: 'Valentin Fleitas',
+    legajo: 'WHX8523',
     email: 'valentin.fleitas@wohrx.com',
     title: 'Coordinador de RRHH y Operaciones',
     area: 'RRHH y Operaciones',
@@ -194,6 +205,7 @@ export const USERS_SEED: User[] = [
   {
     id: 'u_elizabet',
     name: 'Elizabet Castellanos',
+    legajo: 'WHXN107',
     email: 'elizabet.castellanos@wohrx.com',
     title: 'Especialista en RRHH y Operaciones',
     area: 'RRHH y Operaciones',
@@ -205,6 +217,7 @@ export const USERS_SEED: User[] = [
   {
     id: 'u_luz',
     name: 'Luz Torres',
+    legajo: 'WHXN108',
     email: 'luz.torres@wohrx.com',
     title: 'People Partner & Operaciones',
     area: 'RRHH y Operaciones',
@@ -214,10 +227,11 @@ export const USERS_SEED: User[] = [
     avatarInitials: 'LT',
   },
 
-  // Tecnología y Proyectos Digitales (5 personas)
+  // Tecnología y Proyectos Digitales (4 personas)
   {
     id: 'u_nahir',
     name: 'Nahir Mendoza',
+    legajo: 'WHX6915',
     email: 'nahir.mendoza@wohrx.com',
     title: 'Referente de Tecnología y Proyectos Digitales',
     area: 'Tecnología y Proyectos Digitales',
@@ -229,6 +243,7 @@ export const USERS_SEED: User[] = [
   {
     id: 'u_eduardo',
     name: 'Eduardo Donaire',
+    legajo: 'WHX3248',
     email: 'eduardo.donaire@wohrx.com',
     title: 'Ingeniero de Software & QA',
     area: 'Tecnología y Proyectos Digitales',
@@ -240,6 +255,7 @@ export const USERS_SEED: User[] = [
   {
     id: 'u_valeria',
     name: 'Valeria Fernández',
+    legajo: 'WHXN101',
     email: 'valeria.fernandez@wohrx.com',
     title: 'Especialista en Tecnología y Proyectos Digitales',
     area: 'Tecnología y Proyectos Digitales',
@@ -251,6 +267,7 @@ export const USERS_SEED: User[] = [
   {
     id: 'u_ivan',
     name: 'Ivan Ales',
+    legajo: 'WHXN105',
     email: 'ivan.ales@wohrx.com',
     title: 'Desarrollador Full-Stack',
     area: 'Tecnología y Proyectos Digitales',
@@ -259,27 +276,16 @@ export const USERS_SEED: User[] = [
     active: true,
     avatarInitials: 'IA',
   },
-  {
-    id: 'u_jennifer',
-    name: 'Jennifer Pintos',
-    email: 'jennifer.pintos@wohrx.com',
-    title: 'Project Manager Digital',
-    area: 'Tecnología y Proyectos Digitales',
-    roles: ['collaborator'],
-    projects: ['Portal Clientes', 'Implementación Q4'],
-    active: true,
-    avatarInitials: 'JP',
-  },
 ];
 
 /**
- * 17 asignaciones directas exactas (una por cada Colaborador):
+ * 16 asignaciones directas exactas (una por cada Colaborador):
  * - Mario -> Betiana, Leandro, Álvaro (3)
  * - Álvaro -> Camila, Martín, Zoe, Malena, Valentin, Nahir, Eduardo (7)
  * - Camila -> Fiama (1)
  * - Martín -> Sofía (1)
  * - Valentin -> Elizabet, Luz (2)
- * - Nahir -> Valeria, Ivan, Jennifer (3)
+ * - Nahir -> Valeria, Ivan (2)
  */
 export const MENTOR_ASSIGNMENTS_SEED: MentorAssignment[] = [
   { id: 'ma_1', collaboratorId: 'u_alvaro', mentorId: 'u_mario', assignedAt: '2026-09-01', active: true },
@@ -301,7 +307,6 @@ export const MENTOR_ASSIGNMENTS_SEED: MentorAssignment[] = [
 
   { id: 'ma_15', collaboratorId: 'u_valeria', mentorId: 'u_nahir', assignedAt: '2026-09-01', active: true },
   { id: 'ma_16', collaboratorId: 'u_ivan', mentorId: 'u_nahir', assignedAt: '2026-09-01', active: true },
-  { id: 'ma_17', collaboratorId: 'u_jennifer', mentorId: 'u_nahir', assignedAt: '2026-09-01', active: true },
 ];
 
 export const FORM_TEMPLATES_SEED: FormTemplate[] = [FORM_TEMPLATE_V1];
@@ -559,7 +564,7 @@ function buildProposedObjectivesForDec(uid: string): ProposedObjectiveDraft[] {
 }
 
 /**
- * Perfiles únicamente para los 17 colaboradores evaluados.
+ * Perfiles únicamente para los 16 colaboradores evaluados.
  * Ni Administrador ni Mario tienen autoevaluaciones, evaluaciones ni bienestar.
  */
 const userBaseProfiles: Record<
@@ -696,12 +701,6 @@ const userBaseProfiles: Record<
     nov: { resultados_calidad: 4, responsabilidad_autonomia: 3, colaboracion_comunicacion: 4, proactividad_aprendizaje: 4, valores_cultura: 4 },
     sat: { autorrealizacion: 4, equipo: 4, objetivos: 4, propuesta: 4 },
     decStatus: 'borrador',
-  },
-  u_jennifer: {
-    oct: { resultados_calidad: 4, responsabilidad_autonomia: 4, colaboracion_comunicacion: 4, proactividad_aprendizaje: 4, valores_cultura: 4 },
-    nov: { resultados_calidad: 4, responsabilidad_autonomia: 4, colaboracion_comunicacion: 5, proactividad_aprendizaje: 4, valores_cultura: 5 },
-    sat: { autorrealizacion: 4, equipo: 5, objetivos: 4, propuesta: 4 },
-    decStatus: 'abierto',
   },
 };
 
@@ -1101,7 +1100,7 @@ function buildInitialSeed(): WohrxDatabaseState {
         updatedAt: '2026-12-01T09:00:00Z',
       });
     } else {
-      // Abierto sin empezar (Malena Duarte, Jennifer Pintos)
+      // Abierto sin empezar (Malena Duarte)
       leaderReviews.push({
         id: `lr_dec_${uid}`,
         cycleId: 'cyc_2026_12',
@@ -1181,18 +1180,6 @@ function buildInitialSeed(): WohrxDatabaseState {
       updatedAt: '2026-12-07T16:00:00Z',
     },
     {
-      id: 'obj_6',
-      userId: 'u_jennifer',
-      title: 'Estandarizar tableros de seguimiento de proyectos digitales',
-      expectedResult: 'Todos los proyectos activos con hitos y riesgos visibles.',
-      dueDate: '2026-12-22',
-      status: 'pendiente',
-      proposedBy: 'u_jennifer',
-      agreedByLeader: false,
-      createdAt: '2026-12-02T10:00:00Z',
-      updatedAt: '2026-12-02T10:00:00Z',
-    },
-    {
       id: 'obj_7',
       userId: 'u_zoe',
       title: 'Cierre de relevamiento operativo Q4',
@@ -1231,18 +1218,6 @@ function buildInitialSeed(): WohrxDatabaseState {
       emailPreview: 'Hola Ivan, podés retomar tu borrador de BDC mensual v1.0 desde la sección donde quedaste antes del 22/12.',
       read: false,
       createdAt: '2026-12-08T09:00:00Z',
-      relatedCycleId: 'cyc_2026_12',
-    },
-    {
-      id: 'not_2',
-      userId: 'u_jennifer',
-      type: 'reminder',
-      title: 'Autoevaluación de Diciembre abierta',
-      message: 'El ciclo de Diciembre 2026 (BDC mensual v1.0) ya está habilitado.',
-      emailSubject: '[Wohrx BDC] Ya podés completar tu BDC de Diciembre',
-      emailPreview: 'Hola Jennifer, se habilitó el período Diciembre 2026 del Wohrx Global Internship Program.',
-      read: false,
-      createdAt: '2026-12-07T09:00:00Z',
       relatedCycleId: 'cyc_2026_12',
     },
     {
@@ -1320,8 +1295,8 @@ function buildInitialSeed(): WohrxDatabaseState {
       entityId: 'cyc_2026_12',
       action: 'create_cycle',
       previousValue: 'Sin ciclo',
-      newValue: 'Diciembre 2026 · BDC mensual v1.0 (versión congelada) · 17 evaluaciones',
-      summary: 'Administrador abrió el período Diciembre 2026 congelando la versión v1.0 para los 17 colaboradores.',
+      newValue: 'Diciembre 2026 · BDC mensual v1.0 (versión congelada) · 16 evaluaciones',
+      summary: 'Administrador abrió el período Diciembre 2026 congelando la versión v1.0 para los 16 colaboradores.',
       timestamp: '2026-12-01T09:00:00Z',
     },
     {
@@ -1332,8 +1307,8 @@ function buildInitialSeed(): WohrxDatabaseState {
       entityId: 'ma_15',
       action: 'verify_structure',
       previousValue: 'Estructura inicial',
-      newValue: '17 colaboradores con líder directo único',
-      summary: 'Administrador validó la estructura de 18 personas + 1 cuenta de sistema y 17 asignaciones directas.',
+      newValue: '16 colaboradores con líder directo único',
+      summary: 'Administrador validó la estructura de 17 personas + 1 cuenta de sistema y 16 asignaciones directas.',
       timestamp: '2026-12-01T09:05:00Z',
     },
   ];
@@ -1341,6 +1316,7 @@ function buildInitialSeed(): WohrxDatabaseState {
   return {
     roles: ROLES_SEED,
     users: USERS_SEED,
+    userCredentials: [],
     mentorAssignments: MENTOR_ASSIGNMENTS_SEED,
     scales: SCALES_CATALOG_SEED,
     formTemplates: FORM_TEMPLATES_SEED,

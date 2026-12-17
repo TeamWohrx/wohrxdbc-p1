@@ -2,7 +2,9 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 import {
   bootstrapFirestoreDatabase,
   checkSystemBootstrapped,
+  ensureDefaultCredentialsAndLegajos,
   fsAssignMentor,
+  fsBulkUpdateLegajos,
   fsCreateHrReport,
   fsCreateNotification,
   fsCreateReviewCycle,
@@ -15,6 +17,7 @@ import {
   fsPublishFormTemplateVersion,
   fsSaveLeaderReview,
   fsSaveSelfAssessment,
+  fsSaveUserCredential,
   fsSaveWellbeingResponse,
   fsUpdateCommitmentProgress,
   fsUpdateReviewCycle,
@@ -54,23 +57,32 @@ import {
   SelfAssessment,
   TemplateQuestion,
   User,
+  UserCredential,
   ValidationResult,
   WellbeingResponse,
   WohrxDatabaseState,
 } from '../types/bdc';
+import {
+  createPasswordCredentialRecord,
+  generateRandomPassword,
+  verifyPassword,
+} from '../utils/authCrypto';
 import { computeDimensionAverages, detectPersistentLowRatings } from '../utils/calculations';
+import { normalizeLegajo, normalizeLegajoKey, validateLegajoFormat } from '../utils/legajos';
 import {
   canDeleteCollaborators,
   formatUserFunctions,
   getAuditActorName,
   hasHrPermissions,
   isEvaluatedCollaborator,
+  isPrimaryAdmin,
 } from '../utils/permissions';
 import { FORM_TEMPLATE_V1, SCALES_CATALOG_SEED } from '../utils/templateCatalog';
 import {
   validateMentorAssignment,
   validateNewUserCreation,
   validateRoleChange,
+  validateUserLegajoUniqueness,
 } from '../utils/validations';
 
 export type WorkspaceStatus = 'loading' | 'needs_bootstrap' | 'ready' | 'error';
@@ -78,6 +90,7 @@ export type WorkspaceStatus = 'loading' | 'needs_bootstrap' | 'ready' | 'error';
 const EMPTY_DB: WohrxDatabaseState = {
   roles: ROLES_SEED,
   users: [],
+  userCredentials: [],
   mentorAssignments: [],
   scales: SCALES_CATALOG_SEED,
   formTemplates: [FORM_TEMPLATE_V1],
@@ -105,7 +118,8 @@ interface BdcContextValue {
   syncing: boolean;
   initializeWorkspace: (mode: 'demo' | 'clean') => Promise<void>;
   refreshWorkspace: () => Promise<void>;
-  loginAsUser: (userId: string) => void;
+  loginWithCredentials: (legajo: string, password: string) => Promise<ValidationResult>;
+  switchAccountAsPrimaryAdmin: (userId: string) => ValidationResult;
   logout: () => void;
 
   // Helpers relacionales
@@ -179,6 +193,7 @@ interface BdcContextValue {
   // Administración y gestión de ciclos, plantillas y escalas
   createUser: (params: {
     name: string;
+    legajo?: string;
     email: string;
     title: string;
     area: AreaName;
@@ -189,6 +204,7 @@ interface BdcContextValue {
   updateUserAccess: (params: {
     userId: string;
     name?: string;
+    legajo?: string;
     title?: string;
     email?: string;
     roles: RoleId[];
@@ -197,6 +213,15 @@ interface BdcContextValue {
     mentorId?: string;
     active: boolean;
   }) => ValidationResult;
+  generateUserPassword: (
+    userId: string
+  ) => Promise<
+    | { ok: true; password: string; userName: string; legajo: string }
+    | { ok: false; error: string }
+  >;
+  bulkImportLegajos: (
+    assignments: Array<{ userId: string; legajo: string }>
+  ) => ValidationResult;
   deleteUser: (userId: string) => ValidationResult;
   assignMentor: (collaboratorId: string, mentorId: string) => ValidationResult;
   createFormTemplateVersion: (params: {
@@ -353,7 +378,8 @@ export const BdcProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         return;
       }
 
-      const data = await loadSharedDatabaseState();
+      const rawData = await loadSharedDatabaseState();
+      const data = await ensureDefaultCredentialsAndLegajos(rawData);
       setDb(data);
 
       const openCycle = data.reviewCycles.find((c) => c.status === 'abierto');
@@ -406,10 +432,99 @@ export const BdcProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     await loadWorkspace();
   }, [loadWorkspace]);
 
-  const loginAsUser = useCallback((userId: string) => {
-    setCurrentUserId(userId);
-    saveSessionUserId(userId);
-  }, []);
+  const loginWithCredentials = useCallback(
+    async (legajoInput: string, passwordInput: string): Promise<ValidationResult> => {
+      const genericError = 'Número de legajo o contraseña incorrectos.';
+      const cleanLegajoKey = normalizeLegajoKey(legajoInput);
+      if (!cleanLegajoKey) {
+        return {
+          ok: false,
+          error: 'Ingresá tu número de legajo.',
+        };
+      }
+
+      const prev = dbRef.current;
+      let matchedUser = prev.users.find(
+        (u) => u.active && u.legajo && normalizeLegajoKey(u.legajo) === cleanLegajoKey
+      );
+      if (!matchedUser) {
+        const credByAccess = (prev.userCredentials ?? []).find(
+          (c) => normalizeLegajoKey(c.legajo) === cleanLegajoKey
+        );
+        if (credByAccess) {
+          const candidate = prev.users.find(
+            (u) => u.id === credByAccess.userId && u.active
+          );
+          if (candidate && !candidate.legajo) {
+            matchedUser = candidate;
+          }
+        }
+      }
+      if (!matchedUser) {
+        return {
+          ok: false,
+          error: genericError,
+        };
+      }
+
+      const credential = (prev.userCredentials ?? []).find(
+        (c) => c.userId === matchedUser.id
+      );
+
+      if (!credential) {
+        if (passwordInput.length > 0) {
+          return {
+            ok: false,
+            error: genericError,
+          };
+        }
+        setCurrentUserId(matchedUser.id);
+        saveSessionUserId(matchedUser.id);
+        return { ok: true };
+      }
+
+      if (!passwordInput) {
+        return {
+          ok: false,
+          error: genericError,
+        };
+      }
+
+      const valid = await verifyPassword(passwordInput, credential);
+      if (!valid) {
+        return {
+          ok: false,
+          error: genericError,
+        };
+      }
+
+      setCurrentUserId(matchedUser.id);
+      saveSessionUserId(matchedUser.id);
+      return { ok: true };
+    },
+    []
+  );
+
+  const switchAccountAsPrimaryAdmin = useCallback(
+    (userId: string): ValidationResult => {
+      const prev = dbRef.current;
+      const actor = prev.users.find((u) => u.id === currentUserId);
+      if (!isPrimaryAdmin(actor)) {
+        return {
+          ok: false,
+          error: 'Solo el Administrador principal puede cambiar de cuenta desde el selector.',
+        };
+      }
+      const target = prev.users.find((u) => u.id === userId && u.active);
+      if (!target) {
+        return { ok: false, error: 'Cuenta destino no encontrada o inactiva.' };
+      }
+      setCurrentUserId(target.id);
+      saveSessionUserId(target.id);
+      return { ok: true };
+    },
+    [currentUserId]
+  );
 
   const logout = useCallback(() => {
     setCurrentUserId(null);
@@ -1039,13 +1154,23 @@ export const BdcProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   );
 
   const createUser: BdcContextValue['createUser'] = useCallback(
-    ({ name, email, title, area, roles, projects, mentorId }) => {
+    ({ name, legajo, email, title, area, roles, projects, mentorId }) => {
       const prev = dbRef.current;
       const actorId = currentUserId ?? 'u_admin';
       const actor = prev.users.find((u) => u.id === actorId);
+
+      const cleanLegajo = legajo !== undefined ? normalizeLegajo(legajo) : '';
+      if (cleanLegajo && !isPrimaryAdmin(actor)) {
+        return {
+          ok: false,
+          error: 'Solo el Administrador principal puede asignar números de legajo.',
+        };
+      }
+
       const validation = validateNewUserCreation({
         actor,
         name,
+        legajo: cleanLegajo || undefined,
         email,
         area,
         roles,
@@ -1065,6 +1190,7 @@ export const BdcProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const newUser: User = {
         id: newId,
         name: name.trim(),
+        ...(cleanLegajo ? { legajo: cleanLegajo } : {}),
         email: email.trim().toLowerCase(),
         title: title.trim() || 'Integrante de equipo',
         area,
@@ -1139,17 +1265,43 @@ export const BdcProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   );
 
   const updateUserAccess: BdcContextValue['updateUserAccess'] = useCallback(
-    ({ userId, name, title, email, roles, area, projects, mentorId, active }) => {
+    ({ userId, name, legajo, title, email, roles, area, projects, mentorId, active }) => {
       const prev = dbRef.current;
       const target = prev.users.find((u) => u.id === userId);
       if (!target) return { ok: false, error: 'Usuario no encontrado.' };
 
+      const actor = prev.users.find((u) => u.id === currentUserId);
       const nextName = name !== undefined ? name.trim() : target.name;
       if (!nextName) {
         return { ok: false, error: 'El nombre del colaborador no puede estar vacío.' };
       }
       if (nextName.length > 120) {
         return { ok: false, error: 'El nombre no puede superar los 120 caracteres.' };
+      }
+
+      let nextLegajo = target.legajo;
+      if (legajo !== undefined) {
+        const cleanedLegajo = normalizeLegajo(legajo);
+        const prevLegajo = normalizeLegajo(target.legajo ?? '');
+        if (cleanedLegajo !== prevLegajo) {
+          if (!isPrimaryAdmin(actor)) {
+            return {
+              ok: false,
+              error: 'Solo el Administrador principal puede crear o editar números de legajo.',
+            };
+          }
+          if (cleanedLegajo) {
+            const legValidation = validateUserLegajoUniqueness({
+              legajo: cleanedLegajo,
+              existingUsers: prev.users,
+              ignoreUserId: userId,
+            });
+            if (!legValidation.ok) return legValidation;
+            nextLegajo = cleanedLegajo;
+          } else {
+            nextLegajo = undefined;
+          }
+        }
       }
 
       const nextTitle = title !== undefined ? title.trim() : target.title;
@@ -1178,7 +1330,6 @@ export const BdcProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         return { ok: false, error: 'Podés asignar como máximo 15 proyectos por colaborador.' };
       }
 
-      const actor = prev.users.find((u) => u.id === currentUserId);
       const validation = validateRoleChange({
         actor,
         targetUser: target,
@@ -1216,6 +1367,7 @@ export const BdcProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const updatedTarget: User = {
         ...target,
         name: nextName,
+        ...(nextLegajo ? { legajo: nextLegajo } : {}),
         title: nextTitle || 'Integrante de equipo',
         email: normalizedEmail,
         roles: uniqueRoles,
@@ -1224,6 +1376,9 @@ export const BdcProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         avatarInitials: nextInitials,
         active,
       };
+      if (!nextLegajo) {
+        delete updatedTarget.legajo;
+      }
 
       // Si se especificó un cambio de líder directo, validarlo y prepararlo en la misma operación
       let nextMentorAssignments = prev.mentorAssignments;
@@ -1314,6 +1469,24 @@ export const BdcProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         nextSummary = `${updatedTarget.name} · ${formatUserFunctions(updatedTarget)}`;
       }
 
+      const existingCred = (prev.userCredentials ?? []).find((c) => c.userId === userId);
+      let updatedCredential: UserCredential | undefined;
+      let nextUserCredentials = prev.userCredentials ?? [];
+      if (existingCred && updatedTarget.legajo) {
+        const nextCredLegajo = normalizeLegajoKey(updatedTarget.legajo);
+        if (existingCred.legajo !== nextCredLegajo) {
+          updatedCredential = {
+            ...existingCred,
+            legajo: nextCredLegajo,
+            updatedAt: new Date().toISOString(),
+            updatedBy: actorId,
+          };
+          nextUserCredentials = nextUserCredentials.map((c) =>
+            c.userId === userId ? updatedCredential! : c
+          );
+        }
+      }
+
       const auditLog = makeAuditLog(
         users,
         actorId,
@@ -1328,6 +1501,7 @@ export const BdcProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setDb({
         ...prev,
         users,
+        userCredentials: nextUserCredentials,
         mentorAssignments: nextMentorAssignments,
         leaderReviews: nextLeaderReviews,
         auditLogs: [auditLog, ...prev.auditLogs].slice(0, 200),
@@ -1336,9 +1510,219 @@ export const BdcProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       runPersist(() =>
         fsUpdateUserAccess({
           user: updatedTarget,
+          updatedCredential,
           deactivatedAssignmentIds,
           nextAssignment: createdAssignment,
           updatedReviews,
+          auditLog,
+        })
+      );
+
+      return { ok: true };
+    },
+    [currentUserId, runPersist]
+  );
+
+  const generateUserPassword: BdcContextValue['generateUserPassword'] = useCallback(
+    async (userId) => {
+      const prev = dbRef.current;
+      const actorId = currentUserId ?? '';
+      const actor = prev.users.find((u) => u.id === actorId);
+      if (!isPrimaryAdmin(actor)) {
+        return {
+          ok: false,
+          error: 'Solo el Administrador principal puede generar o regenerar contraseñas.',
+        };
+      }
+
+      const target = prev.users.find((u) => u.id === userId && u.active);
+      if (!target) {
+        return { ok: false, error: 'Integrante no encontrado o inactivo.' };
+      }
+      const existingCred = (prev.userCredentials ?? []).find((c) => c.userId === target.id);
+      const accessIdentifier =
+        target.legajo ||
+        existingCred?.legajo ||
+        (target.allowLeaderOnly ? normalizeLegajoKey(target.name) : '');
+      if (!accessIdentifier) {
+        return {
+          ok: false,
+          error: `${target.name} todavía no tiene número de legajo asignado. Asignale un legajo antes de generar su contraseña.`,
+        };
+      }
+
+      const plainPassword = generateRandomPassword(10);
+      const credential = await createPasswordCredentialRecord({
+        userId: target.id,
+        legajo: accessIdentifier,
+        plainPassword,
+        updatedBy: actor!.id,
+      });
+
+      const hadPrevious = Boolean(existingCred);
+      const nextCredentials = hadPrevious
+        ? (prev.userCredentials ?? []).map((c) => (c.userId === target.id ? credential : c))
+        : [...(prev.userCredentials ?? []), credential];
+
+      const auditLog = makeAuditLog(
+        prev.users,
+        actor!.id,
+        'user',
+        target.id,
+        hadPrevious ? 'regenerate_password' : 'generate_password',
+        `${getAuditActorName(actor, actor!.id)} ${
+          hadPrevious ? 'regeneró' : 'generó'
+        } la contraseña individual de acceso para ${target.name} (${
+          target.legajo ? `legajo ${target.legajo}` : `usuario ${accessIdentifier}`
+        }).`,
+        hadPrevious ? 'Credencial anterior reemplazada' : 'Sin contraseña',
+        `Credencial PBKDF2-SHA256 actualizada (${accessIdentifier})`
+      );
+
+      setDb({
+        ...prev,
+        userCredentials: nextCredentials,
+        auditLogs: [auditLog, ...prev.auditLogs].slice(0, 200),
+      });
+
+      runPersist(() => fsSaveUserCredential({ credential, auditLog }));
+
+      return {
+        ok: true,
+        password: plainPassword,
+        userName: target.name,
+        legajo: accessIdentifier,
+      };
+    },
+    [currentUserId, runPersist]
+  );
+
+  const bulkImportLegajos: BdcContextValue['bulkImportLegajos'] = useCallback(
+    (assignments) => {
+      const prev = dbRef.current;
+      const actorId = currentUserId ?? '';
+      const actor = prev.users.find((u) => u.id === actorId);
+      if (!isPrimaryAdmin(actor)) {
+        return {
+          ok: false,
+          error: 'Solo el Administrador principal puede importar o asignar legajos.',
+        };
+      }
+      if (assignments.length === 0) {
+        return { ok: false, error: 'No hay legajos seleccionados para guardar.' };
+      }
+
+      const assignedByUserId = new Map<string, string>();
+      const usedKeys = new Map<string, string>();
+
+      for (const item of assignments) {
+        const cleanLegajo = normalizeLegajo(item.legajo);
+        const fmt = validateLegajoFormat(cleanLegajo);
+        if (!fmt.ok) return fmt;
+
+        const targetUser = prev.users.find((u) => u.id === item.userId && u.active);
+        if (!targetUser) {
+          return { ok: false, error: 'Uno de los integrantes seleccionados no está activo.' };
+        }
+        if (targetUser.isSystemAccount) {
+          return {
+            ok: false,
+            error: 'La cuenta Administrador principal conserva su legajo fijo "administrador".',
+          };
+        }
+        if (assignedByUserId.has(item.userId)) {
+          return {
+            ok: false,
+            error: `${targetUser.name} aparece asignado más de una vez en el listado a guardar.`,
+          };
+        }
+        const key = normalizeLegajoKey(cleanLegajo);
+        const dupUserId = usedKeys.get(key);
+        if (dupUserId) {
+          return {
+            ok: false,
+            error: `El legajo ${cleanLegajo} está duplicado dentro del listado a importar.`,
+          };
+        }
+        assignedByUserId.set(item.userId, cleanLegajo);
+        usedKeys.set(key, item.userId);
+      }
+
+      // Verificar colisiones con usuarios activos que NO están siendo sobrescritos en este lote
+      for (const u of prev.users) {
+        if (!u.active || assignedByUserId.has(u.id) || !u.legajo) continue;
+        const key = normalizeLegajoKey(u.legajo);
+        if (usedKeys.has(key)) {
+          const conflictingTargetId = usedKeys.get(key)!;
+          const targetName =
+            prev.users.find((x) => x.id === conflictingTargetId)?.name ?? conflictingTargetId;
+          return {
+            ok: false,
+            error: `Conflicto: el legajo ${u.legajo} ya pertenece a ${u.name} (no podés asignarlo a ${targetName}).`,
+          };
+        }
+      }
+
+      const now = new Date().toISOString();
+      const updatedUsers: User[] = [];
+      const nextUsers = prev.users.map((u) => {
+        const nextLeg = assignedByUserId.get(u.id);
+        if (!nextLeg || normalizeLegajo(u.legajo ?? '') === nextLeg) return u;
+        const updated: User = { ...u, legajo: nextLeg };
+        updatedUsers.push(updated);
+        return updated;
+      });
+
+      if (updatedUsers.length === 0) {
+        return {
+          ok: false,
+          error: 'Todos los integrantes seleccionados ya tienen exactamente esos mismos legajos asignados.',
+        };
+      }
+
+      const updatedCredentials: UserCredential[] = [];
+      const updatedUserIds = new Set(updatedUsers.map((u) => u.id));
+      const nextCredentials = (prev.userCredentials ?? []).map((cred) => {
+        if (!updatedUserIds.has(cred.userId)) return cred;
+        const nextLeg = assignedByUserId.get(cred.userId)!;
+        const synced: UserCredential = {
+          ...cred,
+          legajo: normalizeLegajoKey(nextLeg),
+          updatedAt: now,
+          updatedBy: actor!.id,
+        };
+        updatedCredentials.push(synced);
+        return synced;
+      });
+
+      const previewSummary = updatedUsers
+        .slice(0, 6)
+        .map((u) => `${u.name}: ${u.legajo}`)
+        .join(', ');
+      const extraCount = updatedUsers.length > 6 ? ` (+${updatedUsers.length - 6} más)` : '';
+
+      const auditLog = makeAuditLog(
+        nextUsers,
+        actor!.id,
+        'user',
+        'bulk_legajos',
+        'bulk_import_legajos',
+        `${getAuditActorName(actor, actor!.id)} actualizó ${updatedUsers.length} legajo(s) desde la carga de legajos.`,
+        undefined,
+        `${previewSummary}${extraCount}`.slice(0, 480)
+      );
+
+      setDb({
+        ...prev,
+        users: nextUsers,
+        userCredentials: nextCredentials,
+        auditLogs: [auditLog, ...prev.auditLogs].slice(0, 200),
+      });
+
+      runPersist(() =>
+        fsBulkUpdateLegajos({
+          updatedUsers,
+          updatedCredentials,
           auditLog,
         })
       );
@@ -2439,7 +2823,8 @@ export const BdcProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     syncing,
     initializeWorkspace,
     refreshWorkspace,
-    loginAsUser,
+    loginWithCredentials,
+    switchAccountAsPrimaryAdmin,
     logout,
     getMentorOf,
     getAssignedCollaborators,
@@ -2455,6 +2840,8 @@ export const BdcProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     generateHrReportForAdmin,
     createUser,
     updateUserAccess,
+    generateUserPassword,
+    bulkImportLegajos,
     deleteUser,
     assignMentor,
     createFormTemplateVersion,

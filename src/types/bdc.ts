@@ -130,6 +130,7 @@ export interface RoleDefinition {
 export interface User {
   id: string;
   name: string;
+  legajo?: string;
   email: string;
   title: string;
   area: AreaName | null;
@@ -139,6 +140,18 @@ export interface User {
   isSystemAccount?: boolean;
   allowLeaderOnly?: boolean; // Solo Mario puede ser Líder sin ser Colaborador
   avatarInitials: string;
+}
+
+export interface UserCredential {
+  id: string;
+  userId: string;
+  legajo: string;
+  passwordSalt: string;
+  passwordHash: string;
+  algorithm: 'PBKDF2-SHA256';
+  iterations: number;
+  updatedAt: string;
+  updatedBy: string;
 }
 
 export interface MentorAssignment {
@@ -377,6 +390,7 @@ export interface HrMetricBucket {
 export interface WohrxDatabaseState {
   roles: RoleDefinition[];
   users: User[];
+  userCredentials?: UserCredential[];
   mentorAssignments: MentorAssignment[];
   scales: ScaleDefinition[];
   formTemplates: FormTemplate[];
