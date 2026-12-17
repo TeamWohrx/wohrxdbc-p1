@@ -31,16 +31,8 @@ import {
   formatShortDate,
   formatTimeOnly,
 } from '../utils/calculations';
-import { isEvaluatedCollaborator } from '../utils/permissions';
+import { canSwitchEvaluationPeriod, isEvaluatedCollaborator } from '../utils/permissions';
 import { estimateTemplateMinutes } from '../utils/templateCatalog';
-
-const PROJECT_TOPIC_CHIPS = [
-  'Automatización e IA',
-  'Mejora de procesos',
-  'Producto y diseño',
-  'Datos y métricas',
-  'Iniciativa nueva',
-];
 
 const SECTION_SHORT_LABELS: Record<string, string> = {
   sec_1: 'General',
@@ -104,9 +96,13 @@ export const SelfAssessmentView: React.FC<SelfAssessmentViewProps> = ({
     );
   }
 
-  const cycle =
-    db.reviewCycles.find((c) => c.id === activeCycleId) ??
+  const canSwitchPeriod = canSwitchEvaluationPeriod(currentUser);
+  const currentOpenCycle =
+    db.reviewCycles.find((c) => c.status === 'abierto') ??
     db.reviewCycles[db.reviewCycles.length - 1];
+  const cycle = canSwitchPeriod
+    ? (db.reviewCycles.find((c) => c.id === activeCycleId) ?? currentOpenCycle)
+    : currentOpenCycle;
   const template = getCycleTemplate(cycle.id);
   const mentor = getMentorOf(currentUser.id);
 
@@ -662,7 +658,7 @@ export const SelfAssessmentView: React.FC<SelfAssessmentViewProps> = ({
     return firstScaleQ?.scaleId;
   }, [activeSectionQuestions]);
 
-  const cycleSelector = (
+  const cycleSelector = canSwitchPeriod ? (
     <div className="flex items-center gap-3 shrink-0">
       <label htmlFor="sa-cycle-select" className="text-xs font-medium text-slate-600">
         Período
@@ -680,6 +676,10 @@ export const SelfAssessmentView: React.FC<SelfAssessmentViewProps> = ({
         ))}
       </select>
     </div>
+  ) : (
+    <span className="px-3 py-1.5 text-xs font-medium text-slate-600 bg-slate-100 border border-slate-200 rounded-lg shrink-0">
+      {cycle.periodLabel} · {cycle.status === 'abierto' ? 'Abierto' : 'Cerrado'}
+    </span>
   );
 
   // ============================================================================
@@ -869,18 +869,6 @@ export const SelfAssessmentView: React.FC<SelfAssessmentViewProps> = ({
             <div className="divide-y divide-slate-100">
               {generalQuestions.map((q) => {
                 const value = textAnswers[q.id] ?? '';
-                const handleAppendTopic = (topic: string) => {
-                  if (isCycleClosed) return;
-                  setTextAnswers((prev) => {
-                    const current = prev[q.id] ?? '';
-                    if (current.toLowerCase().includes(topic.toLowerCase())) return prev;
-                    const separator = current.trim().length === 0 ? '' : '\n';
-                    return {
-                      ...prev,
-                      [q.id]: `${current}${separator}• ${topic}: `,
-                    };
-                  });
-                };
 
                 return (
                   <div key={q.id} className="space-y-3 pt-1">
@@ -891,24 +879,6 @@ export const SelfAssessmentView: React.FC<SelfAssessmentViewProps> = ({
                       {q.text}
                       {q.required && <span className="text-[#e11d74] ml-1">*</span>}
                     </label>
-
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="text-[11px] font-medium text-slate-500 mr-1">
-                        Ideas rápidas:
-                      </span>
-                      {PROJECT_TOPIC_CHIPS.map((topic) => (
-                        <button
-                          key={topic}
-                          type="button"
-                          disabled={isCycleClosed}
-                          onClick={() => handleAppendTopic(topic)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium bg-[#eef2fa] text-[#0f2a5c] border border-blue-200/70 hover:bg-[#e1e9f8] transition-colors disabled:opacity-50"
-                        >
-                          <Plus className="w-3 h-3 text-[#0b4da2]" />
-                          <span>{topic}</span>
-                        </button>
-                      ))}
-                    </div>
 
                     {q.type === 'texto_corto' ? (
                       <input

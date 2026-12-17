@@ -1,21 +1,18 @@
-import React, { useMemo } from 'react';
+import React from 'react';
 import { Download, FileText } from 'lucide-react';
 import { useBdc } from '../context/BdcContext';
-import { CommitmentStatus } from '../types/bdc';
 import {
   BDC_STATUS_LABELS,
-  COMMITMENT_STATUS_LABELS,
   DIMENSION_LABELS,
   DIMENSION_ORDER,
   formatShortDate,
-  getPreviousCycle,
   getSortedCycles,
 } from '../utils/calculations';
 import { exportIndividualCsv, exportIndividualPdf } from '../utils/exports';
 import { formatUserFunctions } from '../utils/permissions';
 
 export const PersonalProfileView: React.FC = () => {
-  const { db, currentUser, activeCycleId, getMentorOf, updateCommitmentProgress } = useBdc();
+  const { db, currentUser, activeCycleId, getMentorOf } = useBdc();
 
   if (!currentUser) return null;
 
@@ -24,26 +21,6 @@ export const PersonalProfileView: React.FC = () => {
   const activeCycle =
     db.reviewCycles.find((c) => c.id === activeCycleId) ??
     db.reviewCycles[db.reviewCycles.length - 1];
-  const previousCycle = activeCycle
-    ? getPreviousCycle(db.reviewCycles, activeCycle.id)
-    : undefined;
-  const activeLeaderReview = activeCycle
-    ? db.leaderReviews.find(
-        (lr) => lr.cycleId === activeCycle.id && lr.collaboratorId === currentUser.id
-      )
-    : undefined;
-  const isCycleClosed =
-    activeCycle?.status === 'cerrado' || activeLeaderReview?.bdcStatus === 'cerrado';
-
-  const previousCommitments = useMemo(() => {
-    if (!previousCycle) return [];
-    return db.commitments.filter(
-      (c) =>
-        c.collaboratorId === currentUser.id &&
-        c.cycleId === previousCycle.id &&
-        c.progressStatus !== 'propuesto_colaborador'
-    );
-  }, [db.commitments, currentUser.id, previousCycle]);
 
   const handleExportPdf = () => {
     exportIndividualPdf({
@@ -130,81 +107,6 @@ export const PersonalProfileView: React.FC = () => {
             <p className="font-medium text-slate-900 mt-0.5">{activeCycle?.periodLabel ?? '—'}</p>
           </div>
         </div>
-      </section>
-
-      {/* Repaso de compromisos del período anterior */}
-      <section className="bg-white border border-slate-200 rounded-xl p-6 shadow-xs">
-        <div className="mb-4">
-          <h2 className="text-base font-bold text-[#0f2a5c]">
-            Repaso de compromisos del período anterior{' '}
-            {previousCycle ? `(${previousCycle.periodLabel})` : ''}
-          </h2>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Actualizá su estado antes de la reunión BDC. Tu líder los verá primero al abrir tu resumen.
-          </p>
-        </div>
-
-        {previousCommitments.length === 0 ? (
-          <p className="text-sm text-slate-500">
-            No hay compromisos registrados en el período anterior.
-          </p>
-        ) : (
-          <div className="divide-y divide-slate-100">
-            {previousCommitments.map((cmp) => (
-              <div
-                key={cmp.id}
-                className="py-3.5 first:pt-0 last:pb-0 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-              >
-                <div className="space-y-1 min-w-0 flex-1">
-                  <p className="text-sm font-medium text-slate-900">{cmp.description}</p>
-                  <p className="text-xs text-slate-500 tabular-nums">
-                    Responsable:{' '}
-                    {cmp.ownerRole === 'collaborator'
-                      ? 'Vos'
-                      : cmp.ownerRole === 'leader'
-                        ? 'Líder'
-                        : 'Compartido'}
-                    {' · '}Vence: {formatShortDate(cmp.dueDate)}
-                  </p>
-                  <input
-                    type="text"
-                    disabled={isCycleClosed}
-                    value={cmp.progressNote}
-                    onChange={(e) =>
-                      updateCommitmentProgress({
-                        commitmentId: cmp.id,
-                        progressStatus: cmp.progressStatus,
-                        progressNote: e.target.value,
-                      })
-                    }
-                    placeholder="Nota breve de avance..."
-                    className="mt-1 w-full px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0b4da2] disabled:opacity-60"
-                  />
-                </div>
-                <select
-                  disabled={isCycleClosed}
-                  value={cmp.progressStatus}
-                  onChange={(e) =>
-                    updateCommitmentProgress({
-                      commitmentId: cmp.id,
-                      progressStatus: e.target.value as CommitmentStatus,
-                      progressNote: cmp.progressNote,
-                    })
-                  }
-                  className="px-3 py-2 text-xs font-medium bg-white border border-slate-300 rounded-lg text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#0b4da2] disabled:opacity-60 shrink-0"
-                >
-                  {Object.entries(COMMITMENT_STATUS_LABELS)
-                    .filter(([k]) => k !== 'propuesto_colaborador')
-                    .map(([val, label]) => (
-                      <option key={val} value={val}>
-                        {label}
-                      </option>
-                    ))}
-                </select>
-              </div>
-            ))}
-          </div>
-        )}
       </section>
 
       <section className="space-y-4 pt-2">

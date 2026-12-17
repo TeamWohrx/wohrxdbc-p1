@@ -79,7 +79,7 @@ export const ObjectivesAndCommitmentsView: React.FC = () => {
                       <p className="text-sm font-medium text-slate-900">{cmp.description}</p>
                       {cmp.progressStatus === 'propuesto_colaborador' && (
                         <span className="text-xs font-medium text-amber-800 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded">
-                          Pendiente de confirmación en BDC
+                          Esperando confirmación
                         </span>
                       )}
                     </div>

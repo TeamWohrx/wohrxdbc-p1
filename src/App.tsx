@@ -8,6 +8,7 @@ import {
   FileSpreadsheet,
   FileText,
   History,
+  LayoutDashboard,
   LayoutList,
   LogOut,
   Menu,
@@ -18,6 +19,7 @@ import {
   Users,
   X,
 } from 'lucide-react';
+import { AdminGeneralView } from './components/AdminGeneralView';
 import { AdminView } from './components/AdminView';
 import { DashboardsView } from './components/DashboardsView';
 import { ErrorBoundary } from './components/ErrorBoundary';
@@ -52,6 +54,7 @@ type NavSection =
   | 'hr_cycles'
   | 'hr_forms'
   | 'hr_reports'
+  | 'admin_general'
   | 'admin_users'
   | 'admin_cycles'
   | 'admin_forms'
@@ -98,6 +101,7 @@ const WohrxShell: React.FC = () => {
 
     // El Administrador principal (cuenta de sistema) accede a todas las secciones administrativas
     if (isPrimaryAdmin(currentUser)) {
+      items.push({ id: 'admin_general', label: 'General', Icon: LayoutDashboard, group: 'admin' });
       items.push({ id: 'admin_users', label: 'Usuarios y líderes', Icon: Users, group: 'admin' });
       items.push({ id: 'admin_cycles', label: 'Períodos y estados', Icon: Calendar, group: 'admin' });
       items.push({ id: 'admin_forms', label: 'Formularios', Icon: FileSpreadsheet, group: 'admin' });
@@ -561,7 +565,8 @@ const WohrxShell: React.FC = () => {
               }
             />
           )}
-          {activeSection.startsWith('admin_') && (
+          {activeSection === 'admin_general' && <AdminGeneralView />}
+          {activeSection.startsWith('admin_') && activeSection !== 'admin_general' && (
             <AdminView
               activeTab={
                 activeSection === 'admin_cycles'

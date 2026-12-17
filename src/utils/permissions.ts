@@ -98,6 +98,10 @@ export function canAccessHrWorkspace(viewer: User | null | undefined): boolean {
   return hasHrPermissions(viewer);
 }
 
+export function canSwitchEvaluationPeriod(viewer: User | null | undefined): boolean {
+  return Boolean(viewer && viewer.active && (hasRole(viewer, 'admin') || hasHrPermissions(viewer)));
+}
+
 export function canManageEvaluationsAsHr(viewer: User | null | undefined): boolean {
   return hasHrPermissions(viewer);
 }

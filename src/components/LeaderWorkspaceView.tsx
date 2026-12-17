@@ -27,7 +27,7 @@ import {
   getPreviousCycle,
   getSortedCycles,
 } from '../utils/calculations';
-import { canViewWellbeing } from '../utils/permissions';
+import { canSwitchEvaluationPeriod, canViewWellbeing } from '../utils/permissions';
 import { SATISFACTION_GROUPS } from '../utils/templateCatalog';
 import { DimensionLineChart } from './Charts';
 
@@ -69,10 +69,13 @@ export const LeaderWorkspaceView: React.FC = () => {
     }
   }, [teamMembers, selectedCollabId]);
 
+  const canSwitchPeriod = canSwitchEvaluationPeriod(currentUser);
   const sortedCycles = useMemo(() => getSortedCycles(db.reviewCycles), [db.reviewCycles]);
-  const cycle =
-    db.reviewCycles.find((c) => c.id === activeCycleId) ??
-    sortedCycles[sortedCycles.length - 1];
+  const currentOpenCycle =
+    sortedCycles.find((c) => c.status === 'abierto') ?? sortedCycles[sortedCycles.length - 1];
+  const cycle = canSwitchPeriod
+    ? (db.reviewCycles.find((c) => c.id === activeCycleId) ?? currentOpenCycle)
+    : currentOpenCycle;
   const previousCycle = getPreviousCycle(db.reviewCycles, cycle.id);
   const template = getCycleTemplate(cycle.id);
   const selectedCollab = teamMembers.find((m) => m.id === selectedCollabId);
@@ -313,21 +316,29 @@ export const LeaderWorkspaceView: React.FC = () => {
           </h1>
         </div>
         <div className="flex items-center gap-3 shrink-0">
-          <label htmlFor="leader-cycle-select" className="text-xs font-medium text-slate-600">
-            Período
-          </label>
-          <select
-            id="leader-cycle-select"
-            value={cycle.id}
-            onChange={(e) => setActiveCycleId(e.target.value)}
-            className="px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-600"
-          >
-            {sortedCycles.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.periodLabel}
-              </option>
-            ))}
-          </select>
+          {canSwitchPeriod ? (
+            <>
+              <label htmlFor="leader-cycle-select" className="text-xs font-medium text-slate-600">
+                Período
+              </label>
+              <select
+                id="leader-cycle-select"
+                value={cycle.id}
+                onChange={(e) => setActiveCycleId(e.target.value)}
+                className="px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-600"
+              >
+                {sortedCycles.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.periodLabel}
+                  </option>
+                ))}
+              </select>
+            </>
+          ) : (
+            <span className="px-3 py-1.5 text-xs font-medium text-slate-600 bg-slate-100 border border-slate-200 rounded-lg">
+              Período actual: {cycle.periodLabel}
+            </span>
+          )}
         </div>
       </div>
 

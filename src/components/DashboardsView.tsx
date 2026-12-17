@@ -10,7 +10,7 @@ import {
   Shield,
 } from 'lucide-react';
 import { useBdc } from '../context/BdcContext';
-import { AreaName, DimensionKey } from '../types/bdc';
+import { AreaName, DimensionKey, ObjectiveStatus } from '../types/bdc';
 import {
   ALL_AREAS,
   BDC_STATUS_LABELS,
@@ -32,12 +32,20 @@ import {
 } from '../utils/exports';
 import {
   canAccessGeneralReports,
+  canSwitchEvaluationPeriod,
   hasHrPermissions,
   hasRole,
   isEvaluatedCollaborator,
   isSystemAccount,
 } from '../utils/permissions';
 import { DimensionLineChart, DimensionRadarChart } from './Charts';
+
+const OBJECTIVE_STATUS_BADGE_STYLE: Record<ObjectiveStatus, string> = {
+  pendiente: 'bg-amber-50 text-amber-800 border-amber-200',
+  en_progreso: 'bg-blue-50 text-[#0b4da2] border-blue-200',
+  completado: 'bg-emerald-50 text-emerald-800 border-emerald-200',
+  bloqueado: 'bg-rose-50 text-rose-800 border-rose-200',
+};
 
 export const DashboardsView: React.FC = () => {
   const {
@@ -70,8 +78,13 @@ export const DashboardsView: React.FC = () => {
     text: string;
   } | null>(null);
 
+  const canSwitchPeriod = canSwitchEvaluationPeriod(currentUser);
   const cycles = useMemo(() => getSortedCycles(db.reviewCycles), [db.reviewCycles]);
-  const selectedCycle = cycles.find((c) => c.id === activeCycleId) ?? cycles[cycles.length - 1];
+  const currentOpenCycle =
+    cycles.find((c) => c.status === 'abierto') ?? cycles[cycles.length - 1];
+  const selectedCycle = canSwitchPeriod
+    ? (cycles.find((c) => c.id === activeCycleId) ?? currentOpenCycle)
+    : currentOpenCycle;
 
   const evaluatedCollaborators = useMemo(
     () => db.users.filter(isEvaluatedCollaborator),
@@ -332,17 +345,23 @@ export const DashboardsView: React.FC = () => {
             </div>
           )}
 
-          <select
-            value={selectedCycle.id}
-            onChange={(e) => setActiveCycleId(e.target.value)}
-            className="px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg text-slate-900"
-          >
-            {cycles.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.periodLabel}
-              </option>
-            ))}
-          </select>
+          {canSwitchPeriod ? (
+            <select
+              value={selectedCycle.id}
+              onChange={(e) => setActiveCycleId(e.target.value)}
+              className="px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg text-slate-900"
+            >
+              {cycles.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.periodLabel}
+                </option>
+              ))}
+            </select>
+          ) : (
+            <span className="px-3 py-1.5 text-xs font-medium text-slate-600 bg-slate-100 border border-slate-200 rounded-lg shrink-0">
+              Período actual: {selectedCycle.periodLabel}
+            </span>
+          )}
         </div>
       </div>
 
@@ -421,10 +440,12 @@ export const DashboardsView: React.FC = () => {
                   {myObjectives.map((obj) => (
                     <div
                       key={obj.id}
-                      className="py-2.5 first:pt-0 last:pb-0 flex justify-between gap-3"
+                      className="py-2.5 first:pt-0 last:pb-0 flex items-center justify-between gap-3"
                     >
                       <span className="text-sm text-slate-800">{obj.title}</span>
-                      <span className="text-xs font-medium text-slate-600 whitespace-nowrap shrink-0">
+                      <span
+                        className={`px-2 py-0.5 text-xs font-semibold rounded-md border whitespace-nowrap shrink-0 ${OBJECTIVE_STATUS_BADGE_STYLE[obj.status]}`}
+                      >
                         {OBJECTIVE_STATUS_LABELS[obj.status]}
                       </span>
                     </div>
