@@ -230,7 +230,7 @@ export function validateNewUserCreation(params: {
   actor?: User | null;
   name: string;
   legajo?: string;
-  email: string;
+  email?: string;
   area: AreaName | null;
   roles: RoleId[];
   mentorId?: string;
@@ -239,8 +239,8 @@ export function validateNewUserCreation(params: {
   const { actor, name, legajo, email, area, roles, mentorId, existingUsers } = params;
   const uniqueRoles = Array.from(new Set(roles));
 
-  if (!name.trim() || !email.trim()) {
-    return { ok: false, error: 'Completá nombre y correo electrónico.' };
+  if (!name.trim()) {
+    return { ok: false, error: 'Completá el nombre del integrante.' };
   }
 
   if (legajo !== undefined && legajo.trim().length > 0) {
@@ -248,9 +248,12 @@ export function validateNewUserCreation(params: {
     if (!legCheck.ok) return legCheck;
   }
 
+  const normalizedEmail = email?.trim().toLowerCase() ?? '';
   if (
+    normalizedEmail &&
+    normalizedEmail !== '-' &&
     existingUsers.some(
-      (u) => u.active && u.email.toLowerCase() === email.trim().toLowerCase()
+      (u) => u.active && u.email.toLowerCase() === normalizedEmail
     )
   ) {
     return { ok: false, error: 'Ya existe una cuenta registrada con ese correo electrónico.' };

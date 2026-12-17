@@ -194,7 +194,7 @@ interface BdcContextValue {
   createUser: (params: {
     name: string;
     legajo?: string;
-    email: string;
+    email?: string;
     title: string;
     area: AreaName;
     roles: RoleId[];
@@ -1187,11 +1187,15 @@ export const BdcProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       ).toUpperCase();
       const uniqueRoles = Array.from(new Set(roles)) as RoleId[];
 
+      const cleanEmail = email?.trim().toLowerCase() ?? '';
+      const safeEmail =
+        !cleanEmail || cleanEmail.endsWith('@wohrx.com') ? '-' : cleanEmail;
+
       const newUser: User = {
         id: newId,
         name: name.trim(),
         ...(cleanLegajo ? { legajo: cleanLegajo } : {}),
-        email: email.trim().toLowerCase(),
+        email: safeEmail,
         title: title.trim() || 'Integrante de equipo',
         area,
         roles: uniqueRoles,
@@ -1309,11 +1313,14 @@ export const BdcProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         return { ok: false, error: 'El cargo o puesto no puede superar los 120 caracteres.' };
       }
 
-      const normalizedEmail = email !== undefined ? email.trim().toLowerCase() : target.email;
-      if (!normalizedEmail || !normalizedEmail.includes('@') || normalizedEmail.length > 200) {
-        return { ok: false, error: 'Ingresá un correo electrónico válido.' };
+      const rawEmail = email !== undefined ? email.trim().toLowerCase() : target.email;
+      const normalizedEmail =
+        !rawEmail || rawEmail.endsWith('@wohrx.com') ? '-' : rawEmail;
+      if (normalizedEmail.length > 200) {
+        return { ok: false, error: 'El correo no puede superar los 200 caracteres.' };
       }
       if (
+        normalizedEmail !== '-' &&
         normalizedEmail !== target.email.toLowerCase() &&
         prev.users.some(
           (u) => u.active && u.id !== userId && u.email.toLowerCase() === normalizedEmail

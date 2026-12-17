@@ -212,7 +212,6 @@ export const AdminView: React.FC<AdminViewProps> = ({ activeTab, onSelectTab }) 
   const [editName, setEditName] = useState('');
   const [editLegajo, setEditLegajo] = useState('');
   const [editTitle, setEditTitle] = useState('');
-  const [editEmail, setEditEmail] = useState('');
   const [editArea, setEditArea] = useState<AreaName>('Tecnología y Proyectos Digitales');
   const [editMentorId, setEditMentorId] = useState('');
   const [editRoles, setEditRoles] = useState<RoleId[]>(['collaborator']);
@@ -231,7 +230,6 @@ export const AdminView: React.FC<AdminViewProps> = ({ activeTab, onSelectTab }) 
   const [showNewUser, setShowNewUser] = useState(false);
   const [newName, setNewName] = useState('');
   const [newLegajo, setNewLegajo] = useState('');
-  const [newEmail, setNewEmail] = useState('');
   const [newTitle, setNewTitle] = useState('');
   const [newArea, setNewArea] = useState<AreaName>('Tecnología y Proyectos Digitales');
   const [newRoles, setNewRoles] = useState<RoleId[]>(['collaborator']);
@@ -414,7 +412,6 @@ export const AdminView: React.FC<AdminViewProps> = ({ activeTab, onSelectTab }) 
       u.name.toLowerCase().includes(q) ||
       (u.legajo ?? '').toLowerCase().includes(q) ||
       u.title.toLowerCase().includes(q) ||
-      u.email.toLowerCase().includes(q) ||
       (u.area ?? '').toLowerCase().includes(q) ||
       mentorName.includes(q) ||
       u.projects.some((p) => p.toLowerCase().includes(q))
@@ -597,7 +594,6 @@ export const AdminView: React.FC<AdminViewProps> = ({ activeTab, onSelectTab }) 
     const result = createUser({
       name: newName,
       legajo: primaryAdmin ? newLegajo : undefined,
-      email: newEmail,
       title: newTitle || 'Integrante',
       area: newArea,
       roles: newRoles,
@@ -614,7 +610,6 @@ export const AdminView: React.FC<AdminViewProps> = ({ activeTab, onSelectTab }) 
     setActionSuccess(`Se creó la cuenta de ${newName.trim()} y quedó registrada en auditoría.`);
     setNewName('');
     setNewLegajo('');
-    setNewEmail('');
     setNewTitle('');
     setNewRoles(['collaborator']);
     setShowNewUser(false);
@@ -643,7 +638,6 @@ export const AdminView: React.FC<AdminViewProps> = ({ activeTab, onSelectTab }) 
     setEditName(u.name);
     setEditLegajo(u.legajo ?? '');
     setEditTitle(u.title);
-    setEditEmail(u.email);
     setEditArea(u.area ?? ALL_AREAS[0]);
     const currentMentor = getMentorOf(u.id);
     const fallbackLeader = leadersPool.find((l) => l.id !== u.id)?.id ?? '';
@@ -667,7 +661,6 @@ export const AdminView: React.FC<AdminViewProps> = ({ activeTab, onSelectTab }) 
       name: editName,
       legajo: primaryAdmin ? editLegajo : undefined,
       title: editTitle,
-      email: editEmail,
       roles: editRoles,
       area: editingUser.allowLeaderOnly ? null : editArea,
       projects: parsedProjects,
@@ -1079,14 +1072,6 @@ export const AdminView: React.FC<AdminViewProps> = ({ activeTab, onSelectTab }) 
                   />
                 )}
                 <input
-                  type="email"
-                  required
-                  placeholder="correo@wohrx.com"
-                  value={newEmail}
-                  onChange={(e) => setNewEmail(e.target.value)}
-                  className="px-3 py-2 text-sm border border-slate-200 rounded-lg"
-                />
-                <input
                   type="text"
                   placeholder="Cargo o puesto (solo título)"
                   value={newTitle}
@@ -1194,7 +1179,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ activeTab, onSelectTab }) 
                   type="text"
                   value={userSearch}
                   onChange={(e) => setUserSearch(e.target.value)}
-                  placeholder="Buscar por nombre, legajo, puesto, correo, líder o proyecto..."
+                  placeholder="Buscar por nombre, legajo, puesto, líder o proyecto..."
                   className="w-full pl-8 pr-3 py-2 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0b4da2]"
                 />
               </div>
@@ -1299,20 +1284,15 @@ export const AdminView: React.FC<AdminViewProps> = ({ activeTab, onSelectTab }) 
                         <p className="text-xs text-slate-600 mt-0.5">
                           {u.title || 'Sin cargo asignado'}
                         </p>
-                        <div className="flex flex-wrap items-center gap-2 mt-0.5">
-                          <p className="text-xs text-slate-400 font-mono">
-                            {u.email || 'Sin correo'}
+                        {primaryAdmin && (
+                          <p
+                            className={`mt-1 text-[10px] font-medium ${
+                              hasCred ? 'text-emerald-700' : 'text-slate-400'
+                            }`}
+                          >
+                            {hasCred ? 'Con contraseña' : 'Sin contraseña'}
                           </p>
-                          {primaryAdmin && (
-                            <span
-                              className={`text-[10px] font-medium ${
-                                hasCred ? 'text-emerald-700' : 'text-slate-400'
-                              }`}
-                            >
-                              · {hasCred ? 'Con contraseña' : 'Sin contraseña'}
-                            </span>
-                          )}
-                        </div>
+                        )}
                       </td>
 
                       <td className="py-3.5 px-4">
@@ -1542,19 +1522,6 @@ export const AdminView: React.FC<AdminViewProps> = ({ activeTab, onSelectTab }) 
                         value={editTitle}
                         onChange={(e) => setEditTitle(e.target.value)}
                         placeholder="Ej. Product Designer / Tech Lead"
-                        className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0b4da2]"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="block text-xs font-medium text-slate-700 mb-1">
-                        Correo electrónico
-                      </label>
-                      <input
-                        type="email"
-                        required
-                        value={editEmail}
-                        onChange={(e) => setEditEmail(e.target.value)}
                         className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0b4da2]"
                       />
                     </div>

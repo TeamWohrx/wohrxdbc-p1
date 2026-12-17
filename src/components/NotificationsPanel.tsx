@@ -108,7 +108,7 @@ export const NotificationsPanel: React.FC<NotificationsPanelProps> = ({ open, on
 
                     {showEmail && (
                       <div className="mt-2 p-3 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-700 space-y-1">
-                        <p className="font-medium text-slate-900">Para: {currentUser.email}</p>
+                        <p className="font-medium text-slate-900">Para: {currentUser.name}</p>
                         <p className="font-medium text-slate-800">Asunto: {notif.emailSubject}</p>
                         <p className="text-slate-600 pt-1 leading-relaxed">{notif.emailPreview}</p>
                       </div>

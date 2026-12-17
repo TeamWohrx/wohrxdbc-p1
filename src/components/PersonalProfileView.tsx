@@ -79,7 +79,7 @@ export const PersonalProfileView: React.FC = () => {
           <div>
             <h1 className="text-2xl font-bold text-[#0f2a5c]">{currentUser.name}</h1>
             <p className="text-sm text-slate-600 mt-0.5">
-              {currentUser.title} · {currentUser.area ?? 'Sin área'} · {currentUser.email}
+              {currentUser.title} · {currentUser.area ?? 'Sin área'}
             </p>
             <p className="text-xs text-slate-500 mt-1">
               Líder directo: <span className="font-medium text-slate-800">{mentor?.name ?? 'Sin asignar'}</span>

@@ -423,6 +423,36 @@ export async function ensureDefaultCredentialsAndLegajos(
     }
   }
 
+  // Limpiar correos ficticios "@wohrx.com" o vacíos reemplazándolos por "-" (compatible con reglas de Firestore)
+  const queuedUserWriteIds = new Set(
+    ops
+      .filter((op) => op.path.startsWith('users/'))
+      .map((op) => op.path.slice('users/'.length))
+  );
+
+  nextUsers = nextUsers.map((u) => {
+    const cleanEmail = (u.email ?? '').trim();
+    const hasLegacyWohrxEmail = cleanEmail.toLowerCase().endsWith('@wohrx.com');
+    if (cleanEmail && !hasLegacyWohrxEmail) return u;
+    const sanitizedUser: User = { ...u, email: '-' };
+    if (!queuedUserWriteIds.has(u.id)) {
+      queuedUserWriteIds.add(u.id);
+      ops.push({
+        path: `users/${sanitizedUser.id}`,
+        data: stripUndefined({ ...sanitizedUser, updatedAt: now }),
+      });
+    } else {
+      const idx = ops.findIndex((op) => op.path === `users/${sanitizedUser.id}`);
+      if (idx >= 0) {
+        ops[idx] = {
+          path: `users/${sanitizedUser.id}`,
+          data: stripUndefined({ ...sanitizedUser, updatedAt: now }),
+        };
+      }
+    }
+    return sanitizedUser;
+  });
+
   // Asegurar legajos por defecto para usuarios activos sin legajo (Mario permanece sin legajo)
   const usedLegajoKeys = new Set(
     nextUsers
@@ -438,10 +468,19 @@ export async function ensureDefaultCredentialsAndLegajos(
     if (usedLegajoKeys.has(key)) return u;
     usedLegajoKeys.add(key);
     const updatedUser: User = { ...u, legajo: defaultLegajo };
-    ops.push({
-      path: `users/${updatedUser.id}`,
-      data: stripUndefined({ ...updatedUser, updatedAt: now }),
-    });
+    const userPath = `users/${updatedUser.id}`;
+    const existingOpIdx = ops.findIndex((op) => op.path === userPath);
+    if (existingOpIdx >= 0) {
+      ops[existingOpIdx] = {
+        path: userPath,
+        data: stripUndefined({ ...updatedUser, updatedAt: now }),
+      };
+    } else {
+      ops.push({
+        path: userPath,
+        data: stripUndefined({ ...updatedUser, updatedAt: now }),
+      });
+    }
     return updatedUser;
   });
 
