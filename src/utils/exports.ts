@@ -140,12 +140,17 @@ export function exportIndividualPdf(params: {
 
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(16);
+  doc.setTextColor(0, 63, 155);
   doc.text('Wohrx BDC — Reporte Individual', 14, y);
-  y += 7;
+  y += 2.5;
+  doc.setDrawColor(255, 50, 130);
+  doc.setLineWidth(0.6);
+  doc.line(14, y, 52, y);
+  y += 5;
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(10);
-  doc.setTextColor(71, 85, 105);
+  doc.setTextColor(92, 94, 96);
   doc.text(
     `${user.name} · ${user.title} · Área: ${user.area ?? 'Sin área'} · Líder directo: ${mentor?.name ?? 'Sin asignar'}`,
     14,
@@ -158,7 +163,7 @@ export function exportIndividualPdf(params: {
     y
   );
   y += 9;
-  doc.setTextColor(15, 23, 42);
+  doc.setTextColor(20, 19, 19);
 
   for (const cycle of cycles) {
     ensureSpace(45);
@@ -355,19 +360,24 @@ export function exportGeneralPdf(params: {
 
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(16);
+  doc.setTextColor(0, 63, 155);
   doc.text(`Wohrx BDC — ${title}`, 14, y);
-  y += 7;
+  y += 2.5;
+  doc.setDrawColor(255, 50, 130);
+  doc.setLineWidth(0.6);
+  doc.line(14, y, 52, y);
+  y += 5;
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(10);
-  doc.setTextColor(71, 85, 105);
+  doc.setTextColor(92, 94, 96);
   doc.text(
     `Wohrx Global Internship Program · Período: ${periodLabel} · Generado el ${new Date().toLocaleDateString('es-AR')}`,
     14,
     y
   );
   y += 8;
-  doc.setTextColor(15, 23, 42);
+  doc.setTextColor(20, 19, 19);
 
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(11);
@@ -558,19 +568,24 @@ export function exportHrDetailedPdf(report: HrDetailedReport) {
 
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(15);
+  doc.setTextColor(0, 63, 155);
   doc.text(`Wohrx BDC — Informe RR. HH. (${report.scopeLabel})`, 14, y);
-  y += 6.5;
+  y += 2.5;
+  doc.setDrawColor(255, 50, 130);
+  doc.setLineWidth(0.6);
+  doc.line(14, y, 52, y);
+  y += 4.5;
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(10);
-  doc.setTextColor(71, 85, 105);
+  doc.setTextColor(92, 94, 96);
   doc.text(
     `Alcance: ${report.targetLabel} · Período: ${report.periodLabel} · ${new Date().toLocaleDateString('es-AR')}`,
     14,
     y
   );
   y += 8;
-  doc.setTextColor(15, 23, 42);
+  doc.setTextColor(20, 19, 19);
 
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(11);

@@ -61,7 +61,7 @@ interface HrWorkspaceViewProps {
 
 const BDC_STATUS_STYLE: Record<BdcStatus, string> = {
   abierto: 'bg-slate-100 text-slate-700 border-slate-200',
-  autoevaluacion_enviada: 'bg-blue-50 text-[#0b4da2] border-blue-200',
+  autoevaluacion_enviada: 'bg-blue-50 text-[#003f9b] border-blue-200',
   revisado_lider: 'bg-indigo-50 text-indigo-800 border-indigo-200',
   reunion_realizada: 'bg-teal-50 text-teal-800 border-teal-200',
   cerrado: 'bg-emerald-50 text-emerald-800 border-emerald-200',
@@ -156,8 +156,8 @@ export const HrWorkspaceView: React.FC<HrWorkspaceViewProps> = ({ activeTab }) =
   if (!currentUser || !canAccessHrWorkspace(currentUser)) {
     return (
       <div className="bg-white border border-slate-200 rounded-xl p-8 max-w-2xl space-y-2">
-        <div className="flex items-center gap-2 text-[#0f2a5c]">
-          <Shield className="w-5 h-5 text-[#0b4da2]" />
+        <div className="flex items-center gap-2 text-[#002863]">
+          <Shield className="w-5 h-5 text-[#003f9b]" />
           <h1 className="text-lg font-bold">Acceso exclusivo de Recursos Humanos</h1>
         </div>
         <p className="text-sm text-slate-600">
@@ -527,10 +527,10 @@ export const HrWorkspaceView: React.FC<HrWorkspaceViewProps> = ({ activeTab }) =
     <div className="space-y-6">
       <div className="border-b border-slate-200 pb-5 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-[#0b4da2]">
+          <p className="text-xs font-semibold uppercase tracking-wider text-[#003f9b]">
             {headerInfo.eyebrow}
           </p>
-          <h1 className="text-2xl font-bold text-[#0f2a5c] mt-1">{headerInfo.title}</h1>
+          <h1 className="text-2xl font-bold text-[#002863] mt-1">{headerInfo.title}</h1>
           <p className="text-sm text-slate-600 mt-1 max-w-3xl">{headerInfo.subtitle}</p>
         </div>
 
@@ -629,7 +629,7 @@ export const HrWorkspaceView: React.FC<HrWorkspaceViewProps> = ({ activeTab }) =
             {/* Lista izquierda de colaboradores */}
             <aside className="lg:col-span-4 bg-white border border-slate-200 rounded-xl overflow-hidden">
               <div className="px-4 py-3 border-b border-slate-200 bg-slate-50/70 flex items-center justify-between">
-                <span className="text-xs font-semibold text-[#0f2a5c]">
+                <span className="text-xs font-semibold text-[#002863]">
                   Colaboradores en ámbito ({filteredCollaborators.length})
                 </span>
                 <span className="text-[11px] text-slate-500">{selectedCycle.shortLabel}</span>
@@ -663,7 +663,7 @@ export const HrWorkspaceView: React.FC<HrWorkspaceViewProps> = ({ activeTab }) =
                           setEvalFeedbackMsg(null);
                         }}
                         className={`w-full text-left px-4 py-3.5 transition-colors space-y-1.5 ${
-                          isSelected ? 'bg-blue-50/70 border-l-4 border-[#0b4da2]' : 'hover:bg-slate-50'
+                          isSelected ? 'bg-[#eef3fb] ring-1 ring-inset ring-[#003f9b]/35' : 'hover:bg-[#f5f7fb]'
                         }`}
                       >
                         <div className="flex items-start justify-between gap-2">
@@ -697,7 +697,7 @@ export const HrWorkspaceView: React.FC<HrWorkspaceViewProps> = ({ activeTab }) =
                     <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
                       <div className="space-y-1">
                         <div className="flex flex-wrap items-center gap-2">
-                          <h2 className="text-lg font-bold text-[#0f2a5c]">{selectedCollab.name}</h2>
+                          <h2 className="text-lg font-bold text-[#002863]">{selectedCollab.name}</h2>
                           <span
                             className={`px-2 py-0.5 text-xs font-medium rounded border ${BDC_STATUS_STYLE[selectedBdcStatus]}`}
                           >
@@ -746,7 +746,7 @@ export const HrWorkspaceView: React.FC<HrWorkspaceViewProps> = ({ activeTab }) =
                         <button
                           type="button"
                           onClick={() => openCorrectModal(selectedSa ? 'self' : 'leader')}
-                          className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-white bg-[#0b4da2] hover:bg-[#093d82] rounded-lg"
+                          className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-white bg-[#003f9b] hover:bg-[#003078] rounded-lg"
                         >
                           <Edit3 className="w-3.5 h-3.5" />
                           <span>Corregir respuestas / feedback</span>
@@ -766,7 +766,7 @@ export const HrWorkspaceView: React.FC<HrWorkspaceViewProps> = ({ activeTab }) =
                             <p className="text-[11px] text-slate-500 truncate">
                               {DIMENSION_SHORT_LABELS[dim]}
                             </p>
-                            <p className="text-base font-mono font-bold text-[#0f2a5c] tabular-nums mt-0.5">
+                            <p className="text-base font-mono font-bold text-[#002863] tabular-nums mt-0.5">
                               {typeof val === 'number' ? val.toFixed(1) : '—'}
                               <span className="text-[10px] font-normal text-slate-400"> / 5</span>
                             </p>
@@ -779,8 +779,8 @@ export const HrWorkspaceView: React.FC<HrWorkspaceViewProps> = ({ activeTab }) =
                   {/* Autoevaluación del colaborador */}
                   <section className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
                     <div className="flex items-center justify-between">
-                      <h3 className="text-sm font-bold text-[#0f2a5c] flex items-center gap-2">
-                        <ClipboardCheck className="w-4 h-4 text-[#0b4da2]" />
+                      <h3 className="text-sm font-bold text-[#002863] flex items-center gap-2">
+                        <ClipboardCheck className="w-4 h-4 text-[#003f9b]" />
                         <span>Respuestas de autoevaluación ({selectedCycle.periodLabel})</span>
                       </h3>
                       {selectedSa && (
@@ -838,7 +838,7 @@ export const HrWorkspaceView: React.FC<HrWorkspaceViewProps> = ({ activeTab }) =
                                 className="border border-slate-200 rounded-lg overflow-hidden"
                               >
                                 <div className="px-4 py-2.5 bg-slate-50 border-b border-slate-200">
-                                  <p className="text-xs font-bold text-[#0f2a5c]">{displayTitle}</p>
+                                  <p className="text-xs font-bold text-[#002863]">{displayTitle}</p>
                                 </div>
                                 <div className="divide-y divide-slate-100">
                                   {secQuestions.map((q) => {
@@ -862,7 +862,7 @@ export const HrWorkspaceView: React.FC<HrWorkspaceViewProps> = ({ activeTab }) =
                                         <div className="flex items-start justify-between gap-3">
                                           <p className="text-slate-800 font-medium">{q.text}</p>
                                           {q.type === 'escala' && (
-                                            <span className="px-2 py-0.5 bg-blue-50 text-[#0f2a5c] border border-blue-200 rounded font-mono font-semibold whitespace-nowrap shrink-0">
+                                            <span className="px-2 py-0.5 bg-blue-50 text-[#002863] border border-blue-200 rounded font-mono font-semibold whitespace-nowrap shrink-0">
                                               {scaleLabel}
                                             </span>
                                           )}
@@ -894,7 +894,7 @@ export const HrWorkspaceView: React.FC<HrWorkspaceViewProps> = ({ activeTab }) =
                           return (
                             <div className="border border-slate-200 rounded-lg overflow-hidden">
                               <div className="px-4 py-2.5 bg-slate-50 border-b border-slate-200">
-                                <p className="text-xs font-bold text-[#0f2a5c]">
+                                <p className="text-xs font-bold text-[#002863]">
                                   Mi BDC · Intereses e iniciativas
                                 </p>
                               </div>
@@ -917,7 +917,7 @@ export const HrWorkspaceView: React.FC<HrWorkspaceViewProps> = ({ activeTab }) =
 
                         {selectedSa.proposedObjectives.length > 0 && (
                           <div className="border border-slate-200 rounded-lg p-4 space-y-2">
-                            <p className="text-xs font-bold text-[#0f2a5c]">
+                            <p className="text-xs font-bold text-[#002863]">
                               Objetivos propuestos en la autoevaluación (
                               {selectedSa.proposedObjectives.length})
                             </p>
@@ -945,8 +945,8 @@ export const HrWorkspaceView: React.FC<HrWorkspaceViewProps> = ({ activeTab }) =
 
                   {/* Evaluación realizada por el supervisor */}
                   <section className="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
-                    <h3 className="text-sm font-bold text-[#0f2a5c] flex items-center gap-2">
-                      <UserCheck className="w-4 h-4 text-[#0b4da2]" />
+                    <h3 className="text-sm font-bold text-[#002863] flex items-center gap-2">
+                      <UserCheck className="w-4 h-4 text-[#003f9b]" />
                       <span>Evaluación y devolución del supervisor</span>
                     </h3>
 
@@ -1011,8 +1011,8 @@ export const HrWorkspaceView: React.FC<HrWorkspaceViewProps> = ({ activeTab }) =
                   {/* Historial de modificaciones de esta evaluación */}
                   <section className="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
                     <div className="flex items-center justify-between">
-                      <h3 className="text-sm font-bold text-[#0f2a5c] flex items-center gap-2">
-                        <History className="w-4 h-4 text-[#0b4da2]" />
+                      <h3 className="text-sm font-bold text-[#002863] flex items-center gap-2">
+                        <History className="w-4 h-4 text-[#003f9b]" />
                         <span>
                           Historial de modificaciones y trazabilidad ({evaluationHistoryLogs.length})
                         </span>
@@ -1031,7 +1031,7 @@ export const HrWorkspaceView: React.FC<HrWorkspaceViewProps> = ({ activeTab }) =
                         {evaluationHistoryLogs.map((log) => (
                           <div key={log.id} className="px-4 py-3 text-xs space-y-1">
                             <div className="flex flex-wrap items-center justify-between gap-2">
-                              <span className="font-semibold text-[#0f2a5c]">{log.actorName}</span>
+                              <span className="font-semibold text-[#002863]">{log.actorName}</span>
                               <span className="text-slate-400 tabular-nums">
                                 {new Date(log.timestamp).toLocaleString('es-AR', {
                                   dateStyle: 'short',
@@ -1063,7 +1063,7 @@ export const HrWorkspaceView: React.FC<HrWorkspaceViewProps> = ({ activeTab }) =
             <div
               role="dialog"
               aria-modal="true"
-              className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0a1f47]/50"
+              className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#141313]/50"
               onClick={() => setReopenModalOpen(false)}
             >
               <form
@@ -1072,7 +1072,7 @@ export const HrWorkspaceView: React.FC<HrWorkspaceViewProps> = ({ activeTab }) =
                 className="w-full max-w-lg bg-white border border-slate-200 rounded-2xl shadow-xl overflow-hidden"
               >
                 <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
-                  <h3 className="text-sm font-bold text-[#0f2a5c]">
+                  <h3 className="text-sm font-bold text-[#002863]">
                     Reabrir evaluación · {selectedCollab.name}
                   </h3>
                   <button
@@ -1165,7 +1165,7 @@ export const HrWorkspaceView: React.FC<HrWorkspaceViewProps> = ({ activeTab }) =
             <div
               role="dialog"
               aria-modal="true"
-              className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0a1f47]/55"
+              className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#141313]/55"
               onClick={() => setCorrectModalOpen(false)}
             >
               <form
@@ -1175,7 +1175,7 @@ export const HrWorkspaceView: React.FC<HrWorkspaceViewProps> = ({ activeTab }) =
               >
                 <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
                   <div>
-                    <h3 className="text-sm font-bold text-[#0f2a5c]">
+                    <h3 className="text-sm font-bold text-[#002863]">
                       Corregir evaluación · {selectedCollab.name}
                     </h3>
                     <p className="text-[11px] text-slate-500">
@@ -1198,7 +1198,7 @@ export const HrWorkspaceView: React.FC<HrWorkspaceViewProps> = ({ activeTab }) =
                     onClick={() => setCorrectTab('self')}
                     className={`px-3 py-2 text-xs font-semibold border-b-2 transition-colors ${
                       correctTab === 'self'
-                        ? 'border-[#0b4da2] text-[#0f2a5c]'
+                        ? 'border-[#003f9b] text-[#002863]'
                         : 'border-transparent text-slate-500 hover:text-slate-800'
                     }`}
                   >
@@ -1209,7 +1209,7 @@ export const HrWorkspaceView: React.FC<HrWorkspaceViewProps> = ({ activeTab }) =
                     onClick={() => setCorrectTab('leader')}
                     className={`px-3 py-2 text-xs font-semibold border-b-2 transition-colors ${
                       correctTab === 'leader'
-                        ? 'border-[#0b4da2] text-[#0f2a5c]'
+                        ? 'border-[#003f9b] text-[#002863]'
                         : 'border-transparent text-slate-500 hover:text-slate-800'
                     }`}
                   >
@@ -1243,7 +1243,7 @@ export const HrWorkspaceView: React.FC<HrWorkspaceViewProps> = ({ activeTab }) =
                               if (secQs.length === 0) return null;
                               return (
                                 <div key={sec.id} className="space-y-2">
-                                  <p className="text-xs font-bold text-[#0f2a5c]">
+                                  <p className="text-xs font-bold text-[#002863]">
                                     {formatFormSectionTitle(sec.title, idx + 1)}
                                   </p>
                                   {secQs.map((q) => (
@@ -1319,7 +1319,7 @@ export const HrWorkspaceView: React.FC<HrWorkspaceViewProps> = ({ activeTab }) =
                             if (bdcInterestQs.length === 0) return null;
                             return (
                               <div className="space-y-2">
-                                <p className="text-xs font-bold text-[#0f2a5c]">
+                                <p className="text-xs font-bold text-[#002863]">
                                   Mi BDC · Intereses e iniciativas
                                 </p>
                                 {bdcInterestQs.map((q) => (
@@ -1388,7 +1388,7 @@ export const HrWorkspaceView: React.FC<HrWorkspaceViewProps> = ({ activeTab }) =
                   )}
 
                   <div className="pt-3 border-t border-slate-200 space-y-1.5">
-                    <label className="block font-semibold text-[#0f2a5c]">
+                    <label className="block font-semibold text-[#002863]">
                       Motivo obligatorio de la corrección (se audita antes y después)
                     </label>
                     <textarea
@@ -1418,7 +1418,7 @@ export const HrWorkspaceView: React.FC<HrWorkspaceViewProps> = ({ activeTab }) =
                   </button>
                   <button
                     type="submit"
-                    className="px-4 py-1.5 text-xs font-semibold text-white bg-[#0b4da2] hover:bg-[#093d82] rounded-lg"
+                    className="px-4 py-1.5 text-xs font-semibold text-white bg-[#003f9b] hover:bg-[#003078] rounded-lg"
                   >
                     Guardar corrección auditada
                   </button>
@@ -1449,7 +1449,7 @@ export const HrWorkspaceView: React.FC<HrWorkspaceViewProps> = ({ activeTab }) =
           <section className="bg-white border border-slate-200 rounded-xl p-6 space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <h2 className="text-base font-semibold text-[#0f2a5c]">
+                <h2 className="text-base font-semibold text-[#002863]">
                   Asignación de supervisor por colaborador ({filteredSupCollaborators.length})
                 </h2>
                 <p className="text-xs text-slate-500 mt-0.5">
@@ -1542,8 +1542,8 @@ export const HrWorkspaceView: React.FC<HrWorkspaceViewProps> = ({ activeTab }) =
           {/* Pool de evaluadores / supervisores habilitados */}
           <section className="bg-white border border-slate-200 rounded-xl p-6 space-y-4">
             <div>
-              <h2 className="text-base font-semibold text-[#0f2a5c] flex items-center gap-2">
-                <Users className="w-4 h-4 text-[#0b4da2]" />
+              <h2 className="text-base font-semibold text-[#002863] flex items-center gap-2">
+                <Users className="w-4 h-4 text-[#003f9b]" />
                 <span>Habilitación de supervisores evaluadores</span>
               </h2>
               <p className="text-xs text-slate-500 mt-0.5">
@@ -1571,7 +1571,7 @@ export const HrWorkspaceView: React.FC<HrWorkspaceViewProps> = ({ activeTab }) =
                         <p className="text-xs text-slate-500 truncate">
                           {person.area ?? 'Sin área'} · {assignedCount} a cargo
                         </p>
-                        <p className="text-[11px] text-[#0b4da2] font-medium mt-0.5 truncate">
+                        <p className="text-[11px] text-[#003f9b] font-medium mt-0.5 truncate">
                           {formatUserFunctions(person)}
                         </p>
                       </div>
@@ -1581,7 +1581,7 @@ export const HrWorkspaceView: React.FC<HrWorkspaceViewProps> = ({ activeTab }) =
                         className={`px-3 py-1.5 text-xs font-medium rounded-lg border whitespace-nowrap shrink-0 ${
                           isLeader
                             ? 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'
-                            : 'bg-blue-50 text-[#0b4da2] border-blue-200 hover:bg-blue-100'
+                            : 'bg-blue-50 text-[#003f9b] border-blue-200 hover:bg-blue-100'
                         }`}
                       >
                         {isLeader ? 'Quitar supervisor' : 'Habilitar supervisor'}
@@ -1597,7 +1597,7 @@ export const HrWorkspaceView: React.FC<HrWorkspaceViewProps> = ({ activeTab }) =
             <div
               role="dialog"
               aria-modal="true"
-              className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0a1f47]/50"
+              className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#141313]/50"
               onClick={() => setPendingLeaderWarningUser(null)}
             >
               <div
@@ -1607,7 +1607,7 @@ export const HrWorkspaceView: React.FC<HrWorkspaceViewProps> = ({ activeTab }) =
                 <div className="flex items-start gap-3">
                   <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
                   <div className="space-y-1">
-                    <h3 className="text-sm font-bold text-[#0f2a5c]">
+                    <h3 className="text-sm font-bold text-[#002863]">
                       Advertencia: más de 2 funciones asignadas
                     </h3>
                     <p className="text-xs text-slate-600 leading-relaxed">
@@ -1643,7 +1643,7 @@ export const HrWorkspaceView: React.FC<HrWorkspaceViewProps> = ({ activeTab }) =
                         });
                       }
                     }}
-                    className="px-4 py-1.5 text-xs font-semibold text-white bg-[#0b4da2] hover:bg-[#093d82] rounded-lg"
+                    className="px-4 py-1.5 text-xs font-semibold text-white bg-[#003f9b] hover:bg-[#003078] rounded-lg"
                   >
                     Confirmar igualmente
                   </button>
@@ -1684,7 +1684,7 @@ export const HrWorkspaceView: React.FC<HrWorkspaceViewProps> = ({ activeTab }) =
                     }}
                     className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
                       reportScope === s.id
-                        ? 'bg-white text-[#0f2a5c] shadow-sm font-semibold'
+                        ? 'bg-white text-[#002863] shadow-sm font-semibold'
                         : 'text-slate-600 hover:text-slate-900'
                     }`}
                   >
@@ -1748,7 +1748,7 @@ export const HrWorkspaceView: React.FC<HrWorkspaceViewProps> = ({ activeTab }) =
               <button
                 type="button"
                 onClick={() => exportHrDetailedPdf(detailedReport)}
-                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-white bg-[#0b4da2] hover:bg-[#093d82] rounded-lg"
+                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-white bg-[#003f9b] hover:bg-[#003078] rounded-lg"
               >
                 <FileText className="w-3.5 h-3.5" />
                 <span>Exportar PDF</span>
@@ -1757,68 +1757,71 @@ export const HrWorkspaceView: React.FC<HrWorkspaceViewProps> = ({ activeTab }) =
           </div>
 
           {/* Banner de alcance */}
-          <div className="bg-blue-50/70 border border-blue-200 rounded-xl px-5 py-3 flex flex-wrap items-center justify-between gap-2 text-xs text-[#0f2a5c]">
+          <div className="bg-blue-50/70 border border-blue-200 rounded-xl px-5 py-3 flex flex-wrap items-center justify-between gap-2 text-xs text-[#002863]">
             <div>
               <span className="font-bold">{detailedReport.scopeLabel}:</span>{' '}
               <span>{detailedReport.targetLabel}</span>
             </div>
             <span className="text-slate-600">
-              Período: <strong className="text-[#0f2a5c]">{detailedReport.periodLabel}</strong>
+              Período: <strong className="text-[#002863]">{detailedReport.periodLabel}</strong>
             </span>
           </div>
 
-          {/* 1. RESULTADOS */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="bg-white border border-slate-200 rounded-xl p-5">
-              <p className="text-xs text-slate-500">Participación autoevaluaciones</p>
-              <p className="text-2xl font-bold font-mono tabular-nums text-[#0f2a5c] mt-1">
-                {detailedReport.results.submissionRate}%
-              </p>
-              <p className="text-xs text-slate-500 mt-1 tabular-nums">
-                {detailedReport.results.submittedCount} de {detailedReport.results.participantCount}{' '}
-                persona(s)
-              </p>
-            </div>
+          {/* 1. RESULTADOS — franja unificada Wohrx V6 */}
+          <div className="bg-white border border-slate-200/90 rounded-2xl overflow-hidden shadow-xs">
+            <div aria-hidden="true" className="h-1 w-full wohrx-top-strip" />
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-200/80">
+              <div className="p-5">
+                <p className="text-xs text-slate-500">Participación autoevaluaciones</p>
+                <p className="text-2xl font-bold font-mono tabular-nums text-[#002863] mt-1.5">
+                  {detailedReport.results.submissionRate}%
+                </p>
+                <p className="text-xs text-slate-500 mt-1 tabular-nums">
+                  {detailedReport.results.submittedCount} de {detailedReport.results.participantCount}{' '}
+                  persona(s)
+                </p>
+              </div>
 
-            <div className="bg-white border border-slate-200 rounded-xl p-5">
-              <p className="text-xs text-slate-500">Reuniones BDC cerradas</p>
-              <p className="text-2xl font-bold font-mono tabular-nums text-[#0f2a5c] mt-1">
-                {detailedReport.results.closedRate}%
-              </p>
-              <p className="text-xs text-slate-500 mt-1 tabular-nums">
-                {detailedReport.results.closedBdcCount} de {detailedReport.results.participantCount}{' '}
-                instancias
-              </p>
-            </div>
+              <div className="p-5">
+                <p className="text-xs text-slate-500">Reuniones BDC cerradas</p>
+                <p className="text-2xl font-bold font-mono tabular-nums text-[#002863] mt-1.5">
+                  {detailedReport.results.closedRate}%
+                </p>
+                <p className="text-xs text-slate-500 mt-1 tabular-nums">
+                  {detailedReport.results.closedBdcCount} de {detailedReport.results.participantCount}{' '}
+                  instancias
+                </p>
+              </div>
 
-            <div className="bg-white border border-slate-200 rounded-xl p-5">
-              <p className="text-xs text-slate-500">Objetivos cumplidos</p>
-              <p className="text-2xl font-bold font-mono tabular-nums text-[#0f2a5c] mt-1">
-                {detailedReport.results.objectivesCompletedRate}%
-              </p>
-              <p className="text-xs text-slate-500 mt-1 tabular-nums">
-                {detailedReport.results.objectivesCompleted} de{' '}
-                {detailedReport.results.objectivesTotal} objetivos
-              </p>
-            </div>
+              <div className="p-5">
+                <p className="text-xs text-slate-500">Objetivos cumplidos</p>
+                <p className="text-2xl font-bold font-mono tabular-nums text-[#5e47df] mt-1.5">
+                  {detailedReport.results.objectivesCompletedRate}%
+                </p>
+                <p className="text-xs text-slate-500 mt-1 tabular-nums">
+                  {detailedReport.results.objectivesCompleted} de{' '}
+                  {detailedReport.results.objectivesTotal} objetivos
+                </p>
+              </div>
 
-            <div className="bg-white border border-slate-200 rounded-xl p-5">
-              <p className="text-xs text-slate-500">Compromisos cumplidos</p>
-              <p className="text-2xl font-bold font-mono tabular-nums text-[#0f2a5c] mt-1">
-                {detailedReport.results.commitmentsCompletedRate}%
-              </p>
-              <p className="text-xs text-slate-500 mt-1 tabular-nums">
-                {detailedReport.results.commitmentsCompleted} de{' '}
-                {detailedReport.results.commitmentsTotal} acuerdos
-              </p>
+              <div className="p-5">
+                <p className="text-xs text-slate-500">Compromisos cumplidos</p>
+                <p className="text-2xl font-bold font-mono tabular-nums text-[#003f9b] mt-1.5">
+                  {detailedReport.results.commitmentsCompletedRate}%
+                </p>
+                <p className="text-xs text-slate-500 mt-1 tabular-nums">
+                  {detailedReport.results.commitmentsCompleted} de{' '}
+                  {detailedReport.results.commitmentsTotal} acuerdos
+                </p>
+              </div>
             </div>
           </div>
 
           {/* 2. COMPETENCIAS */}
           <section className="bg-white border border-slate-200 rounded-xl p-6 space-y-4">
             <div>
-              <h2 className="text-base font-semibold text-[#0f2a5c] flex items-center gap-2">
-                <BarChart3 className="w-4 h-4 text-[#0b4da2]" />
+              <h2 className="text-base font-semibold text-[#002863] flex items-center gap-2">
+                <BarChart3 className="w-4 h-4 text-[#003f9b]" />
                 <span>Competencias evaluadas (escala 1 a 5 · excluye Bienestar)</span>
               </h2>
               <p className="text-xs text-slate-500 mt-0.5">
@@ -1843,7 +1846,7 @@ export const HrWorkspaceView: React.FC<HrWorkspaceViewProps> = ({ activeTab }) =
                     return (
                       <tr key={comp.dimension}>
                         <td className="py-3 font-medium text-slate-900">{comp.label}</td>
-                        <td className="py-3 text-right font-mono font-bold text-[#0f2a5c]">
+                        <td className="py-3 text-right font-mono font-bold text-[#002863]">
                           {comp.average !== null ? comp.average.toFixed(1) : '—'}
                         </td>
                         <td className="py-3 text-right font-mono text-slate-500">
@@ -1867,9 +1870,9 @@ export const HrWorkspaceView: React.FC<HrWorkspaceViewProps> = ({ activeTab }) =
                           )}
                         </td>
                         <td className="py-3 pl-5 w-44">
-                          <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                          <div className="w-full h-2 bg-[#eef3fb] rounded-full overflow-hidden">
                             <div
-                              className="h-full bg-[#0b4da2] rounded-full"
+                              className="h-full wohrx-progress-fill rounded-full transition-all"
                               style={{ width: `${pct}%` }}
                             />
                           </div>
@@ -2058,7 +2061,7 @@ export const HrWorkspaceView: React.FC<HrWorkspaceViewProps> = ({ activeTab }) =
           {/* 5. DETALLE POR INTEGRANTE */}
           {detailedReport.memberSummaries.length > 0 && (
             <section className="bg-white border border-slate-200 rounded-xl p-6 space-y-4">
-              <h2 className="text-base font-semibold text-[#0f2a5c]">
+              <h2 className="text-base font-semibold text-[#002863]">
                 Detalle de integrantes en el informe ({detailedReport.memberSummaries.length})
               </h2>
               <div className="overflow-x-auto">
@@ -2081,7 +2084,7 @@ export const HrWorkspaceView: React.FC<HrWorkspaceViewProps> = ({ activeTab }) =
                         <td className="py-2.5 text-xs text-slate-700">
                           {BDC_STATUS_LABELS[m.bdcStatus]}
                         </td>
-                        <td className="py-2.5 text-right font-mono font-semibold text-[#0f2a5c]">
+                        <td className="py-2.5 text-right font-mono font-semibold text-[#002863]">
                           {m.overallAverage !== null ? m.overallAverage.toFixed(1) : '—'}
                         </td>
                       </tr>
@@ -2096,7 +2099,7 @@ export const HrWorkspaceView: React.FC<HrWorkspaceViewProps> = ({ activeTab }) =
           <section className="bg-white border border-slate-200 rounded-xl p-6 space-y-4">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
               <div>
-                <h2 className="text-base font-semibold text-[#0f2a5c]">
+                <h2 className="text-base font-semibold text-[#002863]">
                   Enviar reporte consolidado a Administración
                 </h2>
                 <p className="text-xs text-slate-500 mt-0.5">
@@ -2118,7 +2121,7 @@ export const HrWorkspaceView: React.FC<HrWorkspaceViewProps> = ({ activeTab }) =
                 <button
                   type="button"
                   onClick={handleSendReportToAdmin}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#0b4da2] hover:bg-[#093d82] rounded-lg"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#003f9b] hover:bg-[#003078] rounded-lg"
                 >
                   <Send className="w-3.5 h-3.5" />
                   <span>Enviar a Administración</span>

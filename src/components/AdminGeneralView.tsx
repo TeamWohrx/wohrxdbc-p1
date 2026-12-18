@@ -60,7 +60,7 @@ interface PersonGeneralRow {
 
 const BDC_STATUS_BADGE: Record<BdcStatus, string> = {
   abierto: 'bg-slate-100 text-slate-700 border-slate-200',
-  autoevaluacion_enviada: 'bg-blue-50 text-[#0b4da2] border-blue-200',
+  autoevaluacion_enviada: 'bg-blue-50 text-[#003f9b] border-blue-200',
   revisado_lider: 'bg-indigo-50 text-indigo-800 border-indigo-200',
   reunion_realizada: 'bg-amber-50 text-amber-800 border-amber-200',
   cerrado: 'bg-emerald-50 text-emerald-800 border-emerald-200',
@@ -408,8 +408,8 @@ export const AdminGeneralView: React.FC = () => {
   if (!currentUser || !isPrimaryAdmin(currentUser)) {
     return (
       <div className="bg-white border border-slate-200 rounded-xl p-8 max-w-xl">
-        <div className="flex items-center gap-2 text-[#0f2a5c]">
-          <Shield className="w-5 h-5 text-[#0b4da2]" />
+        <div className="flex items-center gap-2 text-[#002863]">
+          <Shield className="w-5 h-5 text-[#003f9b]" />
           <h2 className="text-base font-semibold">Sección exclusiva del Administrador principal</h2>
         </div>
         <p className="text-sm text-slate-600 mt-2 leading-relaxed">
@@ -424,11 +424,11 @@ export const AdminGeneralView: React.FC = () => {
       {/* Encabezado + selector de período */}
       <div className="border-b border-slate-200 pb-5 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 text-[11px] font-semibold rounded-md bg-[#0f2a5c] text-white border border-[#0f2a5c]">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 text-[11px] font-semibold rounded-md bg-[#002863] text-white border border-[#002863]">
             <ShieldCheck className="w-3.5 h-3.5 text-pink-400" />
             <span>Administrador principal · Vista general</span>
           </span>
-          <h1 className="text-2xl font-bold text-[#0f2a5c] mt-2">
+          <h1 className="text-2xl font-bold text-[#002863] mt-2">
             General · Avances del equipo
           </h1>
           <p className="text-xs text-slate-500 mt-1">
@@ -457,82 +457,83 @@ export const AdminGeneralView: React.FC = () => {
         )}
       </div>
 
-      {/* KPIs Generales */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white border border-slate-200 rounded-xl p-5">
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-xs text-slate-500">Formularios completados</p>
-            <ClipboardCheck className="w-4 h-4 text-[#0b4da2]" />
+      {/* KPIs Generales — franja unificada editorial Wohrx V6 */}
+      <div className="bg-white border border-slate-200/90 rounded-2xl overflow-hidden shadow-xs">
+        <div aria-hidden="true" className="h-1 w-full wohrx-top-strip" />
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-200/80">
+          <div className="p-5">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-xs text-slate-500">Formularios completados</p>
+              <ClipboardCheck className="w-4 h-4 text-[#003f9b]" />
+            </div>
+            <p className="text-2xl font-bold font-mono tabular-nums text-[#002863] mt-1.5">
+              {summary.formsSent} / {summary.totalCollaborators}
+              <span className="ml-2 text-xs font-semibold text-[#003f9b]">
+                ({summary.formsRate}%)
+              </span>
+            </p>
+            <p className="text-[11px] text-slate-500 mt-1">
+              En {activeCycle?.periodLabel ?? 'el período actual'}
+            </p>
           </div>
-          <p className="text-2xl font-bold font-mono tabular-nums text-[#0f2a5c] mt-1">
-            {summary.formsSent} / {summary.totalCollaborators}
-            <span className="ml-2 text-xs font-semibold text-[#0b4da2]">
-              ({summary.formsRate}%)
-            </span>
-          </p>
-          <p className="text-[11px] text-slate-500 mt-1">
-            En {activeCycle?.periodLabel ?? 'el período actual'}
-          </p>
-        </div>
 
-        <div className="bg-white border border-slate-200 rounded-xl p-5">
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-xs text-slate-500">Reportes y revisiones</p>
-            <FileText className="w-4 h-4 text-[#0b4da2]" />
+          <div className="p-5">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-xs text-slate-500">Reportes y revisiones</p>
+              <FileText className="w-4 h-4 text-[#5e47df]" />
+            </div>
+            <p className="text-2xl font-bold font-mono tabular-nums text-[#002863] mt-1.5">
+              {summary.leaderReviewsInPeriod} / {summary.totalCollaborators}
+            </p>
+            <p className="text-[11px] text-slate-500 mt-1 tabular-nums">
+              Revisiones de líderes · {summary.totalHrReportsInPeriod} reporte(s) RR. HH. en período ({summary.totalHrReportsAll} totales)
+            </p>
           </div>
-          <p className="text-2xl font-bold font-mono tabular-nums text-[#0f2a5c] mt-1">
-            {summary.leaderReviewsInPeriod} / {summary.totalCollaborators}
-          </p>
-          <p className="text-[11px] text-slate-500 mt-1 tabular-nums">
-            Revisiones de líderes · {summary.totalHrReportsInPeriod} reporte(s) RR. HH. en período ({summary.totalHrReportsAll} totales)
-          </p>
-        </div>
 
-        <div className="bg-white border border-slate-200 rounded-xl p-5">
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-xs text-slate-500">Feedbacks registrados</p>
-            <MessageSquare className="w-4 h-4 text-[#0b4da2]" />
+          <div className="p-5">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-xs text-slate-500">Feedbacks registrados</p>
+              <MessageSquare className="w-4 h-4 text-[#5e47df]" />
+            </div>
+            <p className="text-2xl font-bold font-mono tabular-nums text-[#002863] mt-1.5">
+              {summary.periodFeedbacks}
+              <span className="ml-2 text-xs font-normal text-slate-500">
+                en período
+              </span>
+            </p>
+            <p className="text-[11px] text-slate-500 mt-1 tabular-nums">
+              {summary.totalFeedbacks} devoluciones acumuladas en total
+            </p>
           </div>
-          <p className="text-2xl font-bold font-mono tabular-nums text-[#0f2a5c] mt-1">
-            {summary.periodFeedbacks}
-            <span className="ml-2 text-xs font-normal text-slate-500">
-              en período
-            </span>
-          </p>
-          <p className="text-[11px] text-slate-500 mt-1 tabular-nums">
-            {summary.totalFeedbacks} devoluciones acumuladas en total
-          </p>
-        </div>
 
-        <div
-          className={`border rounded-xl p-5 ${
-            summary.totalFaultsSum > 0
-              ? 'bg-amber-50/50 border-amber-200'
-              : 'bg-emerald-50/40 border-emerald-200'
-          }`}
-        >
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-xs text-slate-600">Faltas / vencimientos</p>
-            {summary.totalFaultsSum > 0 ? (
-              <AlertTriangle className="w-4 h-4 text-amber-600" />
-            ) : (
-              <CheckCircle2 className="w-4 h-4 text-emerald-700" />
-            )}
+          <div
+            className={`p-5 ${
+              summary.totalFaultsSum > 0 ? 'bg-amber-50/40' : 'bg-emerald-50/30'
+            }`}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-xs text-slate-600">Faltas / vencimientos</p>
+              {summary.totalFaultsSum > 0 ? (
+                <AlertTriangle className="w-4 h-4 text-amber-600" />
+              ) : (
+                <CheckCircle2 className="w-4 h-4 text-emerald-700" />
+              )}
+            </div>
+            <p className="text-2xl font-bold font-mono tabular-nums text-[#002863] mt-1.5">
+              {summary.totalFaultsSum}
+            </p>
+            <p className="text-[11px] text-slate-600 mt-1 tabular-nums">
+              {summary.peopleWithFaults} persona(s) con formularios o acuerdos vencidos
+            </p>
           </div>
-          <p className="text-2xl font-bold font-mono tabular-nums text-[#0f2a5c] mt-1">
-            {summary.totalFaultsSum}
-          </p>
-          <p className="text-[11px] text-slate-600 mt-1 tabular-nums">
-            {summary.peopleWithFaults} persona(s) con formularios o acuerdos vencidos
-          </p>
         </div>
       </div>
 
       {/* Avance resumido por área */}
       <section className="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
         <div className="flex items-center gap-2">
-          <BarChart3 className="w-4 h-4 text-[#0b4da2]" />
-          <h2 className="text-sm font-semibold text-[#0f2a5c]">
+          <BarChart3 className="w-4 h-4 text-[#003f9b]" />
+          <h2 className="text-sm font-semibold text-[#002863]">
             Avance general por área ({activeCycle?.periodLabel})
           </h2>
         </div>
@@ -542,18 +543,18 @@ export const AdminGeneralView: React.FC = () => {
               key={item.area}
               className="p-3.5 rounded-xl bg-slate-50/80 border border-slate-200 space-y-2"
             >
-              <p className="text-xs font-semibold text-[#0f2a5c] leading-snug line-clamp-2 min-h-[2rem]">
+              <p className="text-xs font-semibold text-[#002863] leading-snug line-clamp-2 min-h-[2rem]">
                 {item.area}
               </p>
               <div className="flex items-center justify-between text-xs tabular-nums">
                 <span className="text-slate-600">
                   Formularios: <strong className="text-slate-900">{item.sent}/{item.count}</strong>
                 </span>
-                <span className="font-mono font-semibold text-[#0b4da2]">{item.pct}%</span>
+                <span className="font-mono font-semibold text-[#003f9b]">{item.pct}%</span>
               </div>
-              <div className="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden">
+              <div className="w-full h-1.5 bg-[#eef3fb] rounded-full overflow-hidden">
                 <div
-                  className="h-full bg-[#0b4da2] rounded-full transition-all"
+                  className="h-full wohrx-progress-fill rounded-full transition-all"
                   style={{ width: `${item.pct}%` }}
                 />
               </div>
@@ -580,7 +581,7 @@ export const AdminGeneralView: React.FC = () => {
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Buscar persona por nombre, legajo, puesto, área o supervisor..."
                 aria-label="Buscar en vista general"
-                className="w-full pl-9 pr-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0b4da2]/30 focus:border-[#0b4da2]"
+                className="w-full pl-9 pr-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#003f9b]/30 focus:border-[#003f9b]"
               />
             </div>
 
@@ -636,14 +637,14 @@ export const AdminGeneralView: React.FC = () => {
 
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
             <p className="tabular-nums">
-              Mostrando <span className="font-semibold text-[#0f2a5c]">{filteredRows.length}</span> de{' '}
+              Mostrando <span className="font-semibold text-[#002863]">{filteredRows.length}</span> de{' '}
               {rows.length} integrantes activos · Las faltas suman ciclos cerrados/vencidos sin envío y acuerdos vencidos sin cerrar.
             </p>
             {hasActiveFilters && (
               <button
                 type="button"
                 onClick={clearFilters}
-                className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-slate-600 hover:text-[#0f2a5c] bg-slate-100 hover:bg-slate-200 rounded-lg"
+                className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-slate-600 hover:text-[#002863] bg-slate-100 hover:bg-slate-200 rounded-lg"
               >
                 <X className="w-3.5 h-3.5" />
                 <span>Limpiar filtros</span>
@@ -656,13 +657,13 @@ export const AdminGeneralView: React.FC = () => {
         {filteredRows.length === 0 ? (
           <div className="p-10 text-center space-y-2">
             <Search className="w-7 h-7 text-slate-400 mx-auto" />
-            <p className="text-sm font-semibold text-[#0f2a5c]">
+            <p className="text-sm font-semibold text-[#002863]">
               No hay personas que coincidan con los filtros aplicados
             </p>
             <button
               type="button"
               onClick={clearFilters}
-              className="text-xs font-semibold text-[#0b4da2] hover:underline"
+              className="text-xs font-semibold text-[#003f9b] hover:underline"
             >
               Limpiar filtros
             </button>
@@ -699,7 +700,7 @@ export const AdminGeneralView: React.FC = () => {
                             </span>
                           )}
                           {row.isHr && (
-                            <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-blue-50 text-[#0b4da2] border border-blue-200">
+                            <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-blue-50 text-[#003f9b] border border-blue-200">
                               RR. HH.
                             </span>
                           )}
@@ -770,7 +771,7 @@ export const AdminGeneralView: React.FC = () => {
                           </p>
                         )}
                         {row.isHr && (
-                          <p className="text-[#0b4da2] tabular-nums">
+                          <p className="text-[#003f9b] tabular-nums">
                             <span className="font-semibold">RR. HH.:</span>{' '}
                             {row.periodHrReportsSent} en período{' '}
                             <span className="text-slate-500">
@@ -833,7 +834,7 @@ export const AdminGeneralView: React.FC = () => {
                         {row.isCollaborator && (
                           <p className="text-slate-800">
                             Recibidos:{' '}
-                            <strong className="text-[#0f2a5c]">
+                            <strong className="text-[#002863]">
                               {row.periodFeedbacksReceived}
                             </strong>{' '}
                             <span className="text-slate-500">

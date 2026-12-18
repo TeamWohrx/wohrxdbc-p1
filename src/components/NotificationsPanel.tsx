@@ -20,14 +20,15 @@ export const NotificationsPanel: React.FC<NotificationsPanelProps> = ({ open, on
   return (
     <div className="fixed inset-0 z-50 flex justify-end bg-slate-900/30" onClick={onClose}>
       <aside
-        className="w-full max-w-md bg-white h-full border-l border-slate-200 flex flex-col"
+        className="w-full max-w-md bg-white h-full border-l border-slate-200/90 flex flex-col"
         onClick={(e) => e.stopPropagation()}
         aria-label="Centro de notificaciones y recordatorios"
       >
-        <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between gap-4">
+        <div aria-hidden="true" className="h-1 w-full wohrx-top-strip shrink-0" />
+        <div className="px-6 py-4 border-b border-slate-200/80 flex items-center justify-between gap-4">
           <div className="flex items-center gap-2.5">
-            <Bell className="w-4 h-4 text-slate-700" />
-            <h2 className="text-base font-semibold text-slate-900">
+            <Bell className="w-4 h-4 text-[#003f9b]" />
+            <h2 className="text-base font-semibold text-[#002863]">
               Recordatorios y avisos
             </h2>
             {unreadCount > 0 && (
@@ -73,7 +74,7 @@ export const NotificationsPanel: React.FC<NotificationsPanelProps> = ({ open, on
               return (
                 <div
                   key={notif.id}
-                  className={`px-6 py-4 transition-colors ${notif.read ? 'bg-white' : 'bg-teal-50/40'}`}
+                  className={`px-6 py-4 transition-colors ${notif.read ? 'bg-white' : 'bg-[#eef3fb]/70'}`}
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">

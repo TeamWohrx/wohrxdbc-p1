@@ -135,8 +135,8 @@ const AUDIT_ENTITY_LABELS: Record<
   AuditLog['entityType'],
   { label: string; badgeClass: string }
 > = {
-  user: { label: 'Usuarios', badgeClass: 'bg-blue-50 text-[#0b4da2] border-blue-200' },
-  mentor_assignment: { label: 'Líder directo', badgeClass: 'bg-blue-50 text-[#0b4da2] border-blue-200' },
+  user: { label: 'Usuarios', badgeClass: 'bg-blue-50 text-[#003f9b] border-blue-200' },
+  mentor_assignment: { label: 'Líder directo', badgeClass: 'bg-blue-50 text-[#003f9b] border-blue-200' },
   review_cycle: { label: 'Períodos', badgeClass: 'bg-indigo-50 text-indigo-800 border-indigo-200' },
   form_template: { label: 'Formularios', badgeClass: 'bg-indigo-50 text-indigo-800 border-indigo-200' },
   scale: { label: 'Escalas', badgeClass: 'bg-indigo-50 text-indigo-800 border-indigo-200' },
@@ -370,8 +370,8 @@ export const AdminView: React.FC<AdminViewProps> = ({ activeTab, onSelectTab }) 
   if (!currentUser || !canAccessAdmin(currentUser)) {
     return (
       <div className="bg-white border border-slate-200 rounded-xl p-8 max-w-xl">
-        <div className="flex items-center gap-2 text-[#0f2a5c]">
-          <Shield className="w-5 h-5 text-[#0b4da2]" />
+        <div className="flex items-center gap-2 text-[#002863]">
+          <Shield className="w-5 h-5 text-[#003f9b]" />
           <h2 className="text-base font-semibold">Acceso exclusivo para Administración</h2>
         </div>
         <p className="text-sm text-slate-600 mt-2 leading-relaxed">
@@ -722,7 +722,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ activeTab, onSelectTab }) 
             <span
               className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 text-[11px] font-semibold rounded-md border ${
                 primaryAdmin
-                  ? 'bg-[#0f2a5c] text-white border-[#0f2a5c]'
+                  ? 'bg-[#002863] text-white border-[#002863]'
                   : 'bg-indigo-50 text-indigo-800 border-indigo-200'
               }`}
             >
@@ -739,7 +739,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ activeTab, onSelectTab }) 
               )}
             </span>
           </div>
-          <h1 className="text-2xl font-bold text-[#0f2a5c] mt-2">{headerInfo.title}</h1>
+          <h1 className="text-2xl font-bold text-[#002863] mt-2">{headerInfo.title}</h1>
           <p className="text-xs text-slate-500 mt-1">{headerInfo.subtitle}</p>
         </div>
       </div>
@@ -778,9 +778,9 @@ export const AdminView: React.FC<AdminViewProps> = ({ activeTab, onSelectTab }) 
                     setImporterError('');
                     clearFeedback();
                   }}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#0f2a5c] bg-white hover:bg-blue-50 border border-slate-300 rounded-lg whitespace-nowrap"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#002863] bg-white hover:bg-blue-50 border border-slate-300 rounded-lg whitespace-nowrap"
                 >
-                  <Upload className="w-3.5 h-3.5 text-[#0b4da2]" />
+                  <Upload className="w-3.5 h-3.5 text-[#003f9b]" />
                   <span>Importar legajos</span>
                 </button>
               )}
@@ -790,7 +790,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ activeTab, onSelectTab }) 
                   setShowNewUser((s) => !s);
                   clearFeedback();
                 }}
-                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#0b4da2] hover:bg-[#093d82] rounded-lg whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#003f9b] hover:bg-[#003078] rounded-lg whitespace-nowrap shrink-0"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>Nuevo usuario</span>
@@ -802,7 +802,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ activeTab, onSelectTab }) 
             <section className="bg-white border border-blue-200 rounded-xl p-6 space-y-4 shadow-xs">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
-                  <h2 className="text-sm font-bold text-[#0f2a5c]">
+                  <h2 className="text-sm font-bold text-[#002863]">
                     Carga masiva de legajos (vista previa antes de guardar)
                   </h2>
                   <p className="text-xs text-slate-500 mt-0.5">
@@ -816,7 +816,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ activeTab, onSelectTab }) 
                       setLegajoImportText(INITIAL_WOHRX_LEGAJOS_TEXT);
                       handleRunLegajoPreview(INITIAL_WOHRX_LEGAJOS_TEXT);
                     }}
-                    className="px-3 py-1.5 text-xs font-medium text-[#0b4da2] bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-lg"
+                    className="px-3 py-1.5 text-xs font-medium text-[#003f9b] bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-lg"
                   >
                     Cargar listado Wohrx (16)
                   </button>
@@ -838,7 +838,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ activeTab, onSelectTab }) 
                 value={legajoImportText}
                 onChange={(e) => setLegajoImportText(e.target.value)}
                 placeholder={'Ejemplo:\nCamila Correa\tWHX4817\nWunkhaus Martín\tWHX2649'}
-                className="w-full px-3.5 py-2.5 text-xs font-mono border border-slate-200 rounded-lg bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0b4da2]"
+                className="w-full px-3.5 py-2.5 text-xs font-mono border border-slate-200 rounded-lg bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#003f9b]"
               />
 
               {importerError && (
@@ -855,7 +855,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ activeTab, onSelectTab }) 
                 <button
                   type="button"
                   onClick={() => handleRunLegajoPreview()}
-                  className="px-4 py-2 text-xs font-semibold text-white bg-[#0b4da2] hover:bg-[#093d82] rounded-lg"
+                  className="px-4 py-2 text-xs font-semibold text-white bg-[#003f9b] hover:bg-[#003078] rounded-lg"
                 >
                   Previsualizar emparejamiento
                 </button>
@@ -1019,7 +1019,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ activeTab, onSelectTab }) 
                                         )
                                       )
                                     }
-                                    className="text-[11px] font-medium text-[#0b4da2] hover:underline"
+                                    className="text-[11px] font-medium text-[#003f9b] hover:underline"
                                   >
                                     Sugerido: asignar a {suggestedUser.name}
                                   </button>
@@ -1052,7 +1052,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ activeTab, onSelectTab }) 
               onSubmit={handleCreateUser}
               className="bg-white border border-slate-200 rounded-xl p-6 space-y-4"
             >
-              <h2 className="text-sm font-semibold text-[#0f2a5c]">Alta de integrante en Wohrx</h2>
+              <h2 className="text-sm font-semibold text-[#002863]">Alta de integrante en Wohrx</h2>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <input
                   type="text"
@@ -1162,7 +1162,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ activeTab, onSelectTab }) 
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 text-xs font-semibold text-white bg-[#0b4da2] hover:bg-[#093d82] rounded-lg"
+                  className="px-4 py-2 text-xs font-semibold text-white bg-[#003f9b] hover:bg-[#003078] rounded-lg"
                 >
                   Crear usuario
                 </button>
@@ -1180,7 +1180,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ activeTab, onSelectTab }) 
                   value={userSearch}
                   onChange={(e) => setUserSearch(e.target.value)}
                   placeholder="Buscar por nombre, legajo, puesto, líder o proyecto..."
-                  className="w-full pl-8 pr-3 py-2 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0b4da2]"
+                  className="w-full pl-8 pr-3 py-2 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#003f9b]"
                 />
               </div>
 
@@ -1226,7 +1226,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ activeTab, onSelectTab }) 
                     setUserAreaFilter('all');
                     setUserRoleFilter('all');
                   }}
-                  className="text-xs font-medium text-[#0b4da2] hover:underline"
+                  className="text-xs font-medium text-[#003f9b] hover:underline"
                 >
                   Limpiar
                 </button>
@@ -1272,7 +1272,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ activeTab, onSelectTab }) 
                         <div className="flex flex-wrap items-center gap-2">
                           <p className="font-semibold text-slate-900">{u.name}</p>
                           {u.legajo ? (
-                            <span className="px-1.5 py-0.5 text-[11px] font-mono font-semibold rounded bg-blue-50 text-[#0f2a5c] border border-blue-200/80">
+                            <span className="px-1.5 py-0.5 text-[11px] font-mono font-semibold rounded bg-blue-50 text-[#002863] border border-blue-200/80">
                               {u.legajo}
                             </span>
                           ) : (
@@ -1304,7 +1304,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ activeTab, onSelectTab }) 
                           <div className="space-y-1">
                             <span className="text-xs text-slate-800">{u.area ?? 'Sin área'}</span>
                             {hasHrPermissions(u) && (
-                              <p className="text-[11px] font-medium text-[#0b4da2]">
+                              <p className="text-[11px] font-medium text-[#003f9b]">
                                 Permiso RR. HH. automático
                               </p>
                             )}
@@ -1351,7 +1351,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ activeTab, onSelectTab }) 
                             {u.projects.map((proj) => (
                               <span
                                 key={proj}
-                                className="px-2 py-0.5 text-[11px] rounded bg-blue-50/70 text-[#0f2a5c] border border-blue-200/70"
+                                className="px-2 py-0.5 text-[11px] rounded bg-blue-50/70 text-[#002863] border border-blue-200/70"
                               >
                                 {proj}
                               </span>
@@ -1411,7 +1411,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ activeTab, onSelectTab }) 
                               onClick={() => openEditUserModal(u)}
                               title={`Editar a ${u.name}`}
                               aria-label={`Editar colaborador ${u.name}`}
-                              className="p-1.5 text-slate-400 hover:text-[#0b4da2] hover:bg-blue-50/70 rounded-md transition-colors"
+                              className="p-1.5 text-slate-400 hover:text-[#003f9b] hover:bg-blue-50/70 rounded-md transition-colors"
                             >
                               <Pencil className="w-3.5 h-3.5" />
                             </button>
@@ -1446,7 +1446,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ activeTab, onSelectTab }) 
               role="dialog"
               aria-modal="true"
               aria-labelledby="edit-collaborator-title"
-              className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0a1f47]/50"
+              className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#141313]/50"
               onClick={() => setEditingUser(null)}
             >
               <form
@@ -1456,7 +1456,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ activeTab, onSelectTab }) 
               >
                 <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between gap-4 bg-slate-50/70">
                   <div>
-                    <h2 id="edit-collaborator-title" className="text-base font-bold text-[#0f2a5c]">
+                    <h2 id="edit-collaborator-title" className="text-base font-bold text-[#002863]">
                       Editar colaborador
                     </h2>
                     <p className="text-xs text-slate-500 mt-0.5">
@@ -1494,7 +1494,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ activeTab, onSelectTab }) 
                         required
                         value={editName}
                         onChange={(e) => setEditName(e.target.value)}
-                        className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0b4da2]"
+                        className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#003f9b]"
                       />
                     </div>
 
@@ -1508,7 +1508,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ activeTab, onSelectTab }) 
                           value={editLegajo}
                           onChange={(e) => setEditLegajo(e.target.value)}
                           placeholder="Ej. WHX4817"
-                          className="w-full px-3 py-2 text-sm font-mono border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0b4da2]"
+                          className="w-full px-3 py-2 text-sm font-mono border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#003f9b]"
                         />
                       </div>
                     )}
@@ -1522,7 +1522,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ activeTab, onSelectTab }) 
                         value={editTitle}
                         onChange={(e) => setEditTitle(e.target.value)}
                         placeholder="Ej. Product Designer / Tech Lead"
-                        className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0b4da2]"
+                        className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#003f9b]"
                       />
                     </div>
 
@@ -1585,7 +1585,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ activeTab, onSelectTab }) 
                         value={editProjects}
                         onChange={(e) => setEditProjects(e.target.value)}
                         placeholder="Ej. Portal Clientes, Wohrx BDC"
-                        className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0b4da2]"
+                        className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#003f9b]"
                       />
                     </div>
                   </div>
@@ -1662,7 +1662,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ activeTab, onSelectTab }) 
                   </button>
                   <button
                     type="submit"
-                    className="px-4 py-2 text-xs font-semibold text-white bg-[#0b4da2] hover:bg-[#093d82] rounded-lg"
+                    className="px-4 py-2 text-xs font-semibold text-white bg-[#003f9b] hover:bg-[#003078] rounded-lg"
                   >
                     Guardar cambios
                   </button>
@@ -1677,12 +1677,13 @@ export const AdminView: React.FC<AdminViewProps> = ({ activeTab, onSelectTab }) 
               role="dialog"
               aria-modal="true"
               aria-labelledby="generated-password-title"
-              className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-[#0a1f47]/60"
+              className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-[#141313]/60"
             >
-              <div className="w-full max-w-md bg-white border border-slate-200 rounded-2xl shadow-xl overflow-hidden">
-                <div className="px-5 py-4 bg-[#0f2a5c] text-white flex items-center justify-between gap-3">
+              <div className="w-full max-w-md bg-white border border-slate-200/90 rounded-2xl shadow-xl overflow-hidden">
+                <div aria-hidden="true" className="h-1.5 w-full wohrx-top-strip" />
+                <div className="px-5 py-4 bg-wohrx-sidebar text-white flex items-center justify-between gap-3">
                   <div className="flex items-center gap-2">
-                    <KeyRound className="w-4 h-4 text-pink-400" />
+                    <KeyRound className="w-4 h-4 text-[#ff3282]" />
                     <h3 id="generated-password-title" className="text-sm font-bold">
                       Contraseña individual generada
                     </h3>
@@ -1709,7 +1710,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ activeTab, onSelectTab }) 
                   <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-2.5">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-slate-500">Número de legajo</span>
-                      <span className="font-mono font-bold text-[#0f2a5c] text-sm">
+                      <span className="font-mono font-bold text-[#002863] text-sm">
                         {generatedPasswordModal.legajo}
                       </span>
                     </div>
@@ -1733,7 +1734,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ activeTab, onSelectTab }) 
                   <button
                     type="button"
                     onClick={() => void handleCopyGeneratedPassword(false)}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-[#0b4da2] hover:bg-[#093d82] rounded-lg"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-[#003f9b] hover:bg-[#003078] rounded-lg"
                   >
                     {generatedPasswordModal.copied ? (
                       <>
@@ -1764,7 +1765,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ activeTab, onSelectTab }) 
             <div
               role="dialog"
               aria-modal="true"
-              className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-[#0a1f47]/60"
+              className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-[#141313]/60"
               onClick={() => setPendingRoleConfirm(null)}
             >
               <div
@@ -1807,7 +1808,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ activeTab, onSelectTab }) 
                         ? executeCreateUser()
                         : executeSaveEditedUser()
                     }
-                    className="px-4 py-2 text-xs font-semibold text-white bg-[#0b4da2] hover:bg-[#093d82] rounded-lg"
+                    className="px-4 py-2 text-xs font-semibold text-white bg-[#003f9b] hover:bg-[#003078] rounded-lg"
                   >
                     Confirmar y guardar
                   </button>
@@ -1829,8 +1830,8 @@ export const AdminView: React.FC<AdminViewProps> = ({ activeTab, onSelectTab }) 
       ) : (
         tab === 'forms' && (
           <div className="bg-white border border-slate-200 rounded-xl p-8 max-w-xl">
-            <div className="flex items-center gap-2 text-[#0f2a5c]">
-              <Lock className="w-5 h-5 text-[#0b4da2]" />
+            <div className="flex items-center gap-2 text-[#002863]">
+              <Lock className="w-5 h-5 text-[#003f9b]" />
               <h2 className="text-base font-semibold">Sección exclusiva del Administrador principal</h2>
             </div>
             <p className="text-sm text-slate-600 mt-2 leading-relaxed">
@@ -1843,8 +1844,8 @@ export const AdminView: React.FC<AdminViewProps> = ({ activeTab, onSelectTab }) 
       {/* TAB 4: REPORTES GENERADOS POR RR. HH. (solo Administrador principal) */}
       {tab === 'reports' && !canAccessReports && (
         <div className="bg-white border border-slate-200 rounded-xl p-8 max-w-xl">
-          <div className="flex items-center gap-2 text-[#0f2a5c]">
-            <Lock className="w-5 h-5 text-[#0b4da2]" />
+          <div className="flex items-center gap-2 text-[#002863]">
+            <Lock className="w-5 h-5 text-[#003f9b]" />
             <h2 className="text-base font-semibold">Sección exclusiva del Administrador principal</h2>
           </div>
           <p className="text-sm text-slate-600 mt-2 leading-relaxed">
@@ -1856,8 +1857,8 @@ export const AdminView: React.FC<AdminViewProps> = ({ activeTab, onSelectTab }) 
         <div className="space-y-6">
           {hrReports.length === 0 ? (
             <div className="bg-white border border-slate-200 rounded-xl p-10 text-center space-y-2">
-              <FileText className="w-8 h-8 text-[#0b4da2] mx-auto" />
-              <h2 className="text-base font-semibold text-[#0f2a5c]">
+              <FileText className="w-8 h-8 text-[#003f9b] mx-auto" />
+              <h2 className="text-base font-semibold text-[#002863]">
                 Todavía no hay reportes enviados por RR. HH.
               </h2>
               <p className="text-xs text-slate-500 max-w-md mx-auto leading-relaxed">
@@ -1871,7 +1872,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ activeTab, onSelectTab }) 
                   {hrReports.filter((r) => !r.read).length > 0 ? (
                     <>
                       Tenés{' '}
-                      <span className="font-semibold text-[#0f2a5c]">
+                      <span className="font-semibold text-[#002863]">
                         {hrReports.filter((r) => !r.read).length}
                       </span>{' '}
                       reporte(s) de RR. HH. pendiente(s) de revisión.
@@ -1888,7 +1889,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ activeTab, onSelectTab }) 
                       markAllNotificationsRead(currentUser.id);
                     }
                   }}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#0b4da2] bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-lg whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#003f9b] bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-lg whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                 >
                   <CheckCircle2 className="w-3.5 h-3.5" />
                   <span>Marcar todo como revisado</span>
@@ -1899,7 +1900,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ activeTab, onSelectTab }) 
               {/* Lista lateral de reportes recibidos */}
               <div className="lg:col-span-4 bg-white border border-slate-200 rounded-xl overflow-hidden">
                 <div className="px-4 py-3.5 border-b border-slate-200 flex items-center justify-between">
-                  <span className="text-xs font-semibold text-[#0f2a5c]">
+                  <span className="text-xs font-semibold text-[#002863]">
                     Reportes recibidos ({hrReports.length})
                   </span>
                   <span className="text-[11px] text-slate-500">
@@ -1924,7 +1925,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ activeTab, onSelectTab }) 
                             className={`text-[10px] font-semibold px-2 py-0.5 rounded ${
                               parsed?.scope === 'quarterly'
                                 ? 'bg-indigo-50 text-indigo-800'
-                                : 'bg-blue-50 text-[#0b4da2]'
+                                : 'bg-blue-50 text-[#003f9b]'
                             }`}
                           >
                             {parsed?.scope === 'quarterly' ? 'Trimestral' : 'Mensual'}
@@ -1954,7 +1955,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ activeTab, onSelectTab }) 
                     <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
                       <div>
                         <div className="flex flex-wrap items-center gap-2">
-                          <h2 className="text-lg font-bold text-[#0f2a5c]">
+                          <h2 className="text-lg font-bold text-[#002863]">
                             {selectedReportNotif.title}
                           </h2>
                           {!selectedReportNotif.read ? (
@@ -1979,7 +1980,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ activeTab, onSelectTab }) 
                           <button
                             type="button"
                             onClick={() => markNotificationRead(selectedReportNotif.id)}
-                            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#0b4da2] bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-lg whitespace-nowrap"
+                            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#003f9b] bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-lg whitespace-nowrap"
                           >
                             <CheckCircle2 className="w-3.5 h-3.5" />
                             <span>Marcar revisado</span>
@@ -2016,7 +2017,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ activeTab, onSelectTab }) 
                               objectivesCompletedRate: selectedReportPayload.objectivesCompletedRate,
                             })
                           }
-                          className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-white bg-[#0b4da2] hover:bg-[#093d82] rounded-lg whitespace-nowrap"
+                          className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-white bg-[#003f9b] hover:bg-[#003078] rounded-lg whitespace-nowrap"
                         >
                           <FileText className="w-3.5 h-3.5" />
                           <span>PDF</span>
@@ -2025,7 +2026,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ activeTab, onSelectTab }) 
                     </div>
 
                     {selectedReportPayload.executiveNote.trim() && (
-                      <div className="bg-blue-50/50 border border-blue-200 rounded-xl px-4 py-3 text-xs text-[#0f2a5c]">
+                      <div className="bg-blue-50/50 border border-blue-200 rounded-xl px-4 py-3 text-xs text-[#002863]">
                         <p className="font-semibold mb-1">Síntesis enviada por RR. HH.</p>
                         <p className="text-slate-700 leading-relaxed">
                           {selectedReportPayload.executiveNote}
@@ -2036,25 +2037,25 @@ export const AdminView: React.FC<AdminViewProps> = ({ activeTab, onSelectTab }) 
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
                       <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
                         <p className="text-[11px] text-slate-500">Participación</p>
-                        <p className="text-xl font-bold font-mono tabular-nums text-[#0f2a5c] mt-0.5">
+                        <p className="text-xl font-bold font-mono tabular-nums text-[#002863] mt-0.5">
                           {selectedReportPayload.overallParticipation}%
                         </p>
                       </div>
                       <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
                         <p className="text-[11px] text-slate-500">BDC c/ acuerdos</p>
-                        <p className="text-xl font-bold font-mono tabular-nums text-[#0f2a5c] mt-0.5">
+                        <p className="text-xl font-bold font-mono tabular-nums text-[#002863] mt-0.5">
                           {selectedReportPayload.bdcWithCommitmentsRate}%
                         </p>
                       </div>
                       <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
                         <p className="text-[11px] text-slate-500">Objetivos cumplidos</p>
-                        <p className="text-xl font-bold font-mono tabular-nums text-[#0f2a5c] mt-0.5">
+                        <p className="text-xl font-bold font-mono tabular-nums text-[#002863] mt-0.5">
                           {selectedReportPayload.objectivesCompletedRate}%
                         </p>
                       </div>
                       <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
                         <p className="text-[11px] text-slate-500">Evaluados / avisos</p>
-                        <p className="text-xl font-bold font-mono tabular-nums text-[#0f2a5c] mt-0.5">
+                        <p className="text-xl font-bold font-mono tabular-nums text-[#002863] mt-0.5">
                           {selectedReportPayload.evaluatedCount}
                           <span className="text-xs font-normal text-slate-500">
                             {' '}
@@ -2068,7 +2069,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ activeTab, onSelectTab }) 
                   {/* Tabla agregada por área */}
                   <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-3">
                     <div>
-                      <h3 className="text-sm font-semibold text-[#0f2a5c]">
+                      <h3 className="text-sm font-semibold text-[#002863]">
                         Indicadores agregados por área
                       </h3>
                       <p className="text-xs text-slate-500 mt-0.5">
@@ -2136,7 +2137,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ activeTab, onSelectTab }) 
                   {/* Satisfacción agregada */}
                   {selectedReportPayload.satisfactionGroups.length > 0 && (
                     <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-3">
-                      <h3 className="text-sm font-semibold text-[#0f2a5c]">
+                      <h3 className="text-sm font-semibold text-[#002863]">
                         Satisfacción agregada por grupo (mín. 3 respuestas)
                       </h3>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -2156,7 +2157,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ activeTab, onSelectTab }) 
                                 Reservado (&lt;3)
                               </span>
                             ) : (
-                              <span className="text-lg font-mono font-bold text-[#0f2a5c] tabular-nums shrink-0">
+                              <span className="text-lg font-mono font-bold text-[#002863] tabular-nums shrink-0">
                                 {sg.average.toFixed(1)}
                                 <span className="text-xs font-normal text-slate-400"> / 5</span>
                               </span>
@@ -2185,7 +2186,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ activeTab, onSelectTab }) 
           <div className={`grid grid-cols-2 ${canSeePermissionAudit ? 'lg:grid-cols-5' : 'lg:grid-cols-4'} gap-4`}>
             <div className="bg-white border border-slate-200 rounded-xl p-4">
               <p className="text-xs text-slate-500">Eventos registrados</p>
-              <p className="text-2xl font-bold font-mono tabular-nums text-[#0f2a5c] mt-1">
+              <p className="text-2xl font-bold font-mono tabular-nums text-[#002863] mt-1">
                 {auditCounts.total}
               </p>
             </div>
@@ -2202,20 +2203,20 @@ export const AdminView: React.FC<AdminViewProps> = ({ activeTab, onSelectTab }) 
             )}
             <div className="bg-white border border-slate-200 rounded-xl p-4">
               <p className="text-xs text-slate-500">Usuarios y líderes</p>
-              <p className="text-2xl font-bold font-mono tabular-nums text-[#0f2a5c] mt-1">
+              <p className="text-2xl font-bold font-mono tabular-nums text-[#002863] mt-1">
                 {auditCounts.users}
               </p>
             </div>
             <div className="bg-white border border-slate-200 rounded-xl p-4">
               <p className="text-xs text-slate-500">Períodos y plantillas</p>
-              <p className="text-2xl font-bold font-mono tabular-nums text-[#0f2a5c] mt-1">
+              <p className="text-2xl font-bold font-mono tabular-nums text-[#002863] mt-1">
                 {auditCounts.config}
               </p>
             </div>
             <div className="bg-white border border-slate-200 rounded-xl p-4 flex items-center justify-between gap-2">
               <div>
                 <p className="text-xs text-slate-500">Reportes RR. HH.</p>
-                <p className="text-2xl font-bold font-mono tabular-nums text-[#0f2a5c] mt-1">
+                <p className="text-2xl font-bold font-mono tabular-nums text-[#002863] mt-1">
                   {auditCounts.reports}
                 </p>
               </div>
@@ -2223,7 +2224,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ activeTab, onSelectTab }) 
                 <button
                   type="button"
                   onClick={() => onSelectTab('reports')}
-                  className="px-2.5 py-1.5 text-[11px] font-semibold text-[#0b4da2] bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-lg whitespace-nowrap"
+                  className="px-2.5 py-1.5 text-[11px] font-semibold text-[#003f9b] bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-lg whitespace-nowrap"
                 >
                   Ver reportes
                 </button>
@@ -2236,8 +2237,8 @@ export const AdminView: React.FC<AdminViewProps> = ({ activeTab, onSelectTab }) 
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="space-y-0.5">
                   <div className="flex items-center gap-2">
-                    <History className="w-4 h-4 text-[#0b4da2] shrink-0" />
-                    <h2 className="text-sm font-semibold text-[#0f2a5c]">
+                    <History className="w-4 h-4 text-[#003f9b] shrink-0" />
+                    <h2 className="text-sm font-semibold text-[#002863]">
                       Historial de cambios y envíos
                     </h2>
                   </div>
@@ -2259,7 +2260,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ activeTab, onSelectTab }) 
                     value={auditSearch}
                     onChange={(e) => setAuditSearch(e.target.value)}
                     placeholder="Buscar por acción o detalle..."
-                    className="w-full pl-8 pr-3 py-1.5 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0b4da2]"
+                    className="w-full pl-8 pr-3 py-1.5 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#003f9b]"
                   />
                 </div>
               </div>
@@ -2321,7 +2322,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ activeTab, onSelectTab }) 
                       setAuditDateTo('');
                       setAuditSearch('');
                     }}
-                    className="px-3 py-1.5 text-xs font-medium text-[#0b4da2] hover:underline whitespace-nowrap"
+                    className="px-3 py-1.5 text-xs font-medium text-[#003f9b] hover:underline whitespace-nowrap"
                   >
                     Limpiar filtros
                   </button>
@@ -2345,7 +2346,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ activeTab, onSelectTab }) 
                     onClick={() => setAuditCategory(id as AuditCategory)}
                     className={`px-3 py-1.5 text-xs font-medium rounded-lg border transition-colors ${
                       auditCategory === id
-                        ? 'bg-[#0f2a5c] text-white border-[#0f2a5c]'
+                        ? 'bg-[#002863] text-white border-[#002863]'
                         : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
                     }`}
                   >
@@ -2404,7 +2405,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ activeTab, onSelectTab }) 
                                 setSelectedReportId(log.entityId);
                                 onSelectTab('reports');
                               }}
-                              className="text-[11px] font-semibold text-[#0b4da2] hover:underline"
+                              className="text-[11px] font-semibold text-[#003f9b] hover:underline"
                             >
                               Abrir reporte →
                             </button>
@@ -2412,7 +2413,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ activeTab, onSelectTab }) 
                         </div>
 
                         <p className="text-sm text-slate-900">
-                          <span className="font-semibold text-[#0f2a5c]">
+                          <span className="font-semibold text-[#002863]">
                             {isPermLog ? `Asignado/modificado por ${log.actorName}:` : `${log.actorName}:`}
                           </span>{' '}
                           {log.summary}
@@ -2429,7 +2430,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ activeTab, onSelectTab }) 
                               <span className="text-slate-400">→</span>
                             )}
                             {log.newValue && (
-                              <span className="px-2 py-0.5 rounded bg-blue-50 text-[#0f2a5c] font-medium">
+                              <span className="px-2 py-0.5 rounded bg-blue-50 text-[#002863] font-medium">
                                 Nuevo: {log.newValue}
                               </span>
                             )}

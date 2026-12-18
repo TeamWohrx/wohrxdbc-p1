@@ -693,10 +693,10 @@ export const SelfAssessmentView: React.FC<SelfAssessmentViewProps> = ({
         {/* Encabezado y selector de período */}
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-slate-200 pb-5">
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-wider text-[#0b4da2]">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-[#003f9b]">
               Wohrx Global Internship Program · {template.title} (~{timeEstimate.min} a {timeEstimate.max} min)
             </p>
-            <h1 className="text-2xl font-bold text-[#0f2a5c] mt-1">
+            <h1 className="text-2xl font-bold text-[#002863] mt-1">
               Mi BDC · {cycle.periodLabel}
             </h1>
             <p className="text-sm text-slate-600 mt-1">
@@ -710,134 +710,135 @@ export const SelfAssessmentView: React.FC<SelfAssessmentViewProps> = ({
         </div>
 
         {/* Estado de la autoevaluación + feedback del líder + acceso al formulario */}
-        <section className="bg-white border border-slate-200 border-l-4 border-l-[#e11d74] rounded-xl p-6 space-y-5 shadow-xs">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="space-y-1.5">
-              <div className="flex flex-wrap items-center gap-2.5">
-                <h2 className="text-base font-bold text-[#0f2a5c]">
-                  Estado de tu autoevaluación
-                </h2>
-                {isSubmitted ? (
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-xs font-semibold bg-teal-50 text-teal-800 border border-teal-200">
-                    <CheckCircle2 className="w-3.5 h-3.5" />
-                    <span>Realizada</span>
-                  </span>
-                ) : hasDraftProgress ? (
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200 tabular-nums">
-                    <span>En progreso ({progressStats.percent}%)</span>
-                  </span>
-                ) : (
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200">
-                    <span>Pendiente</span>
-                  </span>
-                )}
-              </div>
-
-              <p className="text-xs text-slate-600">
-                {isSubmitted
-                  ? `Autoevaluación enviada${existingSa?.submittedAt ? ` el ${formatShortDate(existingSa.submittedAt)}` : ''}.`
-                  : hasDraftProgress
-                    ? `Llevás ${progressStats.completed} de ${progressStats.total} ítems obligatorios completados.`
-                    : `Todavía no completaste tu autoevaluación de ${cycle.periodLabel}.`}
-              </p>
-            </div>
-
-            {onGoToAssessment && (
-              <button
-                type="button"
-                onClick={onGoToAssessment}
-                className="inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-teal-700 hover:bg-teal-800 rounded-lg transition-colors shrink-0"
-              >
-                <span>
-                  {isCycleClosed
-                    ? 'Ver autoevaluación'
-                    : isSubmitted
-                      ? 'Ver o actualizar autoevaluación'
-                      : 'Ir a realizar autoevaluación'}
-                </span>
-                <ArrowRight className="w-4 h-4" />
-              </button>
-            )}
-          </div>
-
-          {/* Barra de progreso */}
-          <div className="space-y-1.5">
-            <div className="flex items-center justify-between text-xs text-slate-500 tabular-nums">
-              <span>Avance del formulario: {progressStats.percent}%</span>
-              <span>{progressStats.completed}/{progressStats.total} ítems obligatorios</span>
-            </div>
-            <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
-              <div
-                className="h-full bg-teal-700 transition-all duration-200"
-                style={{ width: `${progressStats.percent}%` }}
-              />
-            </div>
-          </div>
-
-          {/* Estado del feedback del líder (visible cuando la autoevaluación ya fue realizada) */}
-          {isSubmitted && (
-            <div
-              className={`rounded-xl p-4 border space-y-2 ${
-                hasLeaderFeedback
-                  ? 'bg-teal-50/60 border-teal-200'
-                  : 'bg-slate-50 border-slate-200'
-              }`}
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <MessageSquare
-                    className={`w-4 h-4 shrink-0 ${
-                      hasLeaderFeedback ? 'text-teal-700' : 'text-slate-400'
-                    }`}
-                  />
-                  <p className="text-xs font-semibold text-slate-900">
-                    Feedback de tu líder ({mentor?.name ?? 'Sin asignar'})
-                  </p>
-                </div>
-                <span
-                  className={`text-xs font-semibold px-2.5 py-0.5 rounded-md border ${
-                    hasLeaderFeedback
-                      ? 'bg-white text-teal-800 border-teal-200'
-                      : 'bg-white text-slate-600 border-slate-200'
-                  }`}
-                >
-                  {hasLeaderFeedback ? 'Feedback recibido' : 'Sin feedback todavía'}
-                </span>
-              </div>
-
-              {hasLeaderFeedback ? (
-                <div className="space-y-1.5 text-sm text-slate-800 leading-relaxed">
-                  {existingLeaderReview?.meetingDate && (
-                    <p className="text-xs text-slate-600 tabular-nums">
-                      Reunión BDC: {formatShortDate(existingLeaderReview.meetingDate)}
-                    </p>
+        <section className="bg-white border border-slate-200/90 rounded-2xl overflow-hidden shadow-xs">
+          <div aria-hidden="true" className="h-1 w-full wohrx-top-strip" />
+          <div className="p-6 space-y-5">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="space-y-1.5">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <h2 className="text-base font-bold text-[#002863]">
+                    Estado de tu autoevaluación
+                  </h2>
+                  {isSubmitted ? (
+                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#003f9b]">
+                      <CheckCircle2 className="w-3.5 h-3.5" />
+                      <span>· Realizada</span>
+                    </span>
+                  ) : hasDraftProgress ? (
+                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-700 tabular-nums">
+                      <span>· En progreso ({progressStats.percent}%)</span>
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#c8175f]">
+                      <span>· Pendiente</span>
+                    </span>
                   )}
-                  {existingLeaderReview?.generalFeedback?.trim() ? (
-                    <p>
-                      <span className="font-medium text-slate-900">Devolución: </span>
-                      {existingLeaderReview.generalFeedback}
-                    </p>
-                  ) : null}
-                  {existingLeaderReview?.meetingNotes?.trim() ? (
-                    <p>
-                      <span className="font-medium text-slate-900">Notas y acuerdos: </span>
-                      {existingLeaderReview.meetingNotes}
-                    </p>
-                  ) : null}
-                  {!existingLeaderReview?.generalFeedback?.trim() &&
-                    !existingLeaderReview?.meetingNotes?.trim() && (
-                      <p className="text-xs text-slate-600">
-                        Tu líder ya registró la revisión de tu autoevaluación.
-                      </p>
-                    )}
                 </div>
-              ) : (
+
                 <p className="text-xs text-slate-600">
-                  Tu autoevaluación ya fue enviada. Tu líder todavía no registró feedback para este período.
+                  {isSubmitted
+                    ? `Autoevaluación enviada${existingSa?.submittedAt ? ` el ${formatShortDate(existingSa.submittedAt)}` : ''}.`
+                    : hasDraftProgress
+                      ? `Llevás ${progressStats.completed} de ${progressStats.total} ítems obligatorios completados.`
+                      : `Todavía no completaste tu autoevaluación de ${cycle.periodLabel}.`}
                 </p>
+              </div>
+
+              {onGoToAssessment && (
+                <button
+                  type="button"
+                  onClick={onGoToAssessment}
+                  className="inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-[#003f9b] hover:bg-[#003078] rounded-xl transition-colors shrink-0"
+                >
+                  <span>
+                    {isCycleClosed
+                      ? 'Ver autoevaluación'
+                      : isSubmitted
+                        ? 'Ver o actualizar autoevaluación'
+                        : 'Ir a realizar autoevaluación'}
+                  </span>
+                  <ArrowRight className="w-4 h-4" />
+                </button>
               )}
             </div>
-          )}
+
+            {/* Barra de progreso con degradado oficial Wohrx V6 */}
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between text-xs text-slate-500 tabular-nums">
+                <span>Avance del formulario: {progressStats.percent}%</span>
+                <span>{progressStats.completed}/{progressStats.total} ítems obligatorios</span>
+              </div>
+              <div className="w-full h-2 bg-[#eef3fb] rounded-full overflow-hidden">
+                <div
+                  className="h-full wohrx-progress-fill rounded-full transition-all duration-200"
+                  style={{ width: `${progressStats.percent}%` }}
+                />
+              </div>
+            </div>
+
+            {/* Estado del feedback del líder en Violeta Wohrx (liderazgo y estrategia) */}
+            {isSubmitted && (
+              <div
+                className={`rounded-xl p-4 border space-y-2 ${
+                  hasLeaderFeedback
+                    ? 'bg-[#f2effd]/70 border-[#cec3f9]'
+                    : 'bg-[#f5f7fb] border-slate-200/80'
+                }`}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <MessageSquare
+                      className={`w-4 h-4 shrink-0 ${
+                        hasLeaderFeedback ? 'text-[#5e47df]' : 'text-[#8f9193]'
+                      }`}
+                    />
+                    <p className="text-xs font-semibold text-[#141313]">
+                      Feedback de tu líder ({mentor?.name ?? 'Sin asignar'})
+                    </p>
+                  </div>
+                  <span
+                    className={`text-xs font-semibold ${
+                      hasLeaderFeedback ? 'text-[#4b35c2]' : 'text-slate-500'
+                    }`}
+                  >
+                    {hasLeaderFeedback ? 'Feedback recibido' : 'Sin feedback todavía'}
+                  </span>
+                </div>
+
+                {hasLeaderFeedback ? (
+                  <div className="space-y-1.5 text-sm text-slate-800 leading-relaxed">
+                    {existingLeaderReview?.meetingDate && (
+                      <p className="text-xs text-slate-600 tabular-nums">
+                        Reunión BDC: {formatShortDate(existingLeaderReview.meetingDate)}
+                      </p>
+                    )}
+                    {existingLeaderReview?.generalFeedback?.trim() ? (
+                      <p>
+                        <span className="font-medium text-[#141313]">Devolución: </span>
+                        {existingLeaderReview.generalFeedback}
+                      </p>
+                    ) : null}
+                    {existingLeaderReview?.meetingNotes?.trim() ? (
+                      <p>
+                        <span className="font-medium text-[#141313]">Notas y acuerdos: </span>
+                        {existingLeaderReview.meetingNotes}
+                      </p>
+                    ) : null}
+                    {!existingLeaderReview?.generalFeedback?.trim() &&
+                      !existingLeaderReview?.meetingNotes?.trim() && (
+                        <p className="text-xs text-slate-600">
+                          Tu líder ya registró la revisión de tu autoevaluación.
+                        </p>
+                      )}
+                  </div>
+                ) : (
+                  <p className="text-xs text-slate-600">
+                    Tu autoevaluación ya fue enviada. Tu líder todavía no registró feedback para este período.
+                  </p>
+                )}
+              </div>
+            )}
+          </div>
         </section>
 
         {/* Proyectos e intereses del mes */}
@@ -845,14 +846,14 @@ export const SelfAssessmentView: React.FC<SelfAssessmentViewProps> = ({
           <section className="bg-white border border-slate-200 rounded-xl p-6 space-y-5 shadow-xs">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="flex items-start gap-3">
-                <div className="w-9 h-9 rounded-lg bg-[#eef4ff] text-[#0b4da2] border border-blue-200/70 flex items-center justify-center shrink-0">
+                <div className="w-9 h-9 rounded-lg bg-[#eef3fb] text-[#003f9b] border border-blue-200/70 flex items-center justify-center shrink-0">
                   <Lightbulb className="w-4 h-4" />
                 </div>
                 <div>
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#0b4da2]">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#003f9b]">
                     Ideas y proyectos del mes
                   </p>
-                  <h2 className="text-base font-bold text-[#0f2a5c] mt-0.5">
+                  <h2 className="text-base font-bold text-[#002863] mt-0.5">
                     Intereses e iniciativas
                   </h2>
                 </div>
@@ -860,7 +861,7 @@ export const SelfAssessmentView: React.FC<SelfAssessmentViewProps> = ({
 
               {!isSubmitted && lastAutoSavedAt && (
                 <span className="inline-flex items-center gap-1.5 text-xs text-slate-500 tabular-nums">
-                  <Save className="w-3.5 h-3.5 text-[#0b4da2]" />
+                  <Save className="w-3.5 h-3.5 text-[#003f9b]" />
                   <span>Autoguardado · {formatTimeOnly(lastAutoSavedAt)}</span>
                 </span>
               )}
@@ -877,7 +878,7 @@ export const SelfAssessmentView: React.FC<SelfAssessmentViewProps> = ({
                       className="block text-sm font-medium text-slate-900 leading-relaxed"
                     >
                       {q.text}
-                      {q.required && <span className="text-[#e11d74] ml-1">*</span>}
+                      {q.required && <span className="text-[#ff3282] ml-1">*</span>}
                     </label>
 
                     {q.type === 'texto_corto' ? (
@@ -890,7 +891,7 @@ export const SelfAssessmentView: React.FC<SelfAssessmentViewProps> = ({
                           setTextAnswers((prev) => ({ ...prev, [q.id]: e.target.value }))
                         }
                         placeholder="Contá qué proyecto o desafío te entusiasmaría sumar..."
-                        className="w-full px-3.5 py-2.5 text-sm bg-[#f8faff] border border-slate-200 rounded-xl text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0b4da2] disabled:bg-slate-50"
+                        className="w-full px-3.5 py-2.5 text-sm bg-[#eef3fb] border border-[#c9d7ec] rounded-xl text-[#141313] placeholder:text-slate-500/80 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#003f9b]/40 focus:border-[#003f9b] disabled:bg-slate-50 disabled:border-slate-200 transition-colors"
                       />
                     ) : (
                       <textarea
@@ -902,7 +903,7 @@ export const SelfAssessmentView: React.FC<SelfAssessmentViewProps> = ({
                           setTextAnswers((prev) => ({ ...prev, [q.id]: e.target.value }))
                         }
                         placeholder="Contá en qué tipo de proyectos te gustaría participar o qué iniciativa propondrías implementar..."
-                        className="w-full px-3.5 py-2.5 text-sm bg-[#f8faff] border border-slate-200 rounded-xl text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0b4da2] disabled:bg-slate-50"
+                        className="w-full px-3.5 py-2.5 text-sm bg-[#eef3fb] border border-[#c9d7ec] rounded-xl text-[#141313] placeholder:text-slate-500/80 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#003f9b]/40 focus:border-[#003f9b] disabled:bg-slate-50 disabled:border-slate-200 transition-colors"
                       />
                     )}
                   </div>
@@ -926,7 +927,8 @@ export const SelfAssessmentView: React.FC<SelfAssessmentViewProps> = ({
     return (
       <div className="space-y-6 max-w-4xl">
         {/* Banner Wohrx para el formulario */}
-        <div className="overflow-hidden rounded-xl border border-slate-200 shadow-xs bg-[#0f2a5c]">
+        <div className="overflow-hidden rounded-2xl border border-slate-200/90 shadow-xs bg-[#002863]">
+          <div aria-hidden="true" className="h-1 w-full wohrx-top-strip" />
           <img
             src="/assets/aistudio/Banner-formulario-Wohrx_ec2305ad.png"
             alt="Wohrx BDC"
@@ -937,10 +939,10 @@ export const SelfAssessmentView: React.FC<SelfAssessmentViewProps> = ({
         {/* Encabezado y selector de período */}
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-slate-200 pb-5">
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-wider text-[#0b4da2]">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-[#003f9b]">
               Wohrx Global Internship Program · {template.title} (~{timeEstimate.min} a {timeEstimate.max} min)
             </p>
-            <h1 className="text-2xl font-bold text-[#0f2a5c] mt-1">
+            <h1 className="text-2xl font-bold text-[#002863] mt-1">
               Autoevaluación · {cycle.periodLabel}
             </h1>
             <p className="text-sm text-slate-600 mt-1">
@@ -957,7 +959,7 @@ export const SelfAssessmentView: React.FC<SelfAssessmentViewProps> = ({
         <section className="bg-white border border-slate-200 rounded-xl p-6 space-y-5 shadow-xs">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="space-y-1">
-              <h2 className="text-base font-bold text-[#0f2a5c]">
+              <h2 className="text-base font-bold text-[#002863]">
                 Formulario de autoevaluación mensual
               </h2>
               <p className="text-xs text-slate-600">
@@ -986,9 +988,9 @@ export const SelfAssessmentView: React.FC<SelfAssessmentViewProps> = ({
               <span>Progreso: {progressStats.percent}%</span>
               <span>{progressStats.completed}/{progressStats.total} ítems obligatorios completados</span>
             </div>
-            <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+            <div className="w-full h-2 bg-[#eef3fb] rounded-full overflow-hidden">
               <div
-                className="h-full bg-teal-700 transition-all duration-200"
+                className="h-full wohrx-progress-fill rounded-full transition-all duration-200"
                 style={{ width: `${progressStats.percent}%` }}
               />
             </div>
@@ -1023,7 +1025,8 @@ export const SelfAssessmentView: React.FC<SelfAssessmentViewProps> = ({
   return (
     <div className="space-y-6 max-w-4xl">
       {/* Banner Wohrx para el formulario */}
-      <div className="overflow-hidden rounded-xl border border-slate-200 shadow-xs bg-[#0f2a5c]">
+      <div className="overflow-hidden rounded-2xl border border-slate-200/90 shadow-xs bg-[#002863]">
+        <div aria-hidden="true" className="h-1 w-full wohrx-top-strip" />
         <img
           src="/assets/aistudio/Banner-formulario-Wohrx_ec2305ad.png"
           alt="Wohrx BDC"
@@ -1039,17 +1042,17 @@ export const SelfAssessmentView: React.FC<SelfAssessmentViewProps> = ({
               <button
                 type="button"
                 onClick={onCloseForm}
-                className="inline-flex items-center gap-1 text-xs font-medium text-[#0b4da2] hover:text-[#083c82]"
+                className="inline-flex items-center gap-1 text-xs font-medium text-[#003f9b] hover:text-[#003078]"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
                 <span>Volver</span>
               </button>
             )}
-            <p className="text-[11px] font-bold uppercase tracking-wider text-[#0b4da2]">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-[#003f9b]">
               Wohrx Global Internship Program · {template.title} (~{timeEstimate.min} a {timeEstimate.max} min)
             </p>
           </div>
-          <h1 className="text-2xl font-bold text-[#0f2a5c] mt-1">
+          <h1 className="text-2xl font-bold text-[#002863] mt-1">
             Autoevaluación BDC · {cycle.periodLabel}
           </h1>
           <p className="text-sm text-slate-600 mt-1">
@@ -1095,9 +1098,9 @@ export const SelfAssessmentView: React.FC<SelfAssessmentViewProps> = ({
           </div>
         </div>
 
-        <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+        <div className="w-full h-2 bg-[#eef3fb] rounded-full overflow-hidden">
           <div
-            className="h-full bg-teal-700 transition-all duration-200"
+            className="h-full wohrx-progress-fill rounded-full transition-all duration-200"
             style={{ width: `${progressStats.percent}%` }}
           />
         </div>

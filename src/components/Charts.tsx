@@ -3,11 +3,11 @@ import { DimensionKey } from '../types/bdc';
 import { DIMENSION_LABELS, DIMENSION_ORDER, DIMENSION_SHORT_LABELS } from '../utils/calculations';
 
 const DIM_COLORS: Record<DimensionKey, string> = {
-  resultados_calidad: '#0b4da2',
-  responsabilidad_autonomia: '#0f2a5c',
-  colaboracion_comunicacion: '#e11d74',
-  proactividad_aprendizaje: '#3b82f6',
-  valores_cultura: '#475569',
+  resultados_calidad: '#003f9b',
+  responsabilidad_autonomia: '#5e47df',
+  colaboracion_comunicacion: '#ff3282',
+  proactividad_aprendizaje: '#1e6de0',
+  valores_cultura: '#141313',
 };
 
 interface LineChartProps {
@@ -191,19 +191,37 @@ export const DimensionRadarChart: React.FC<RadarChartProps> = ({ selfValues, lea
   const leaderPoly = buildPolygon(leaderValues);
   const hasLeader = Boolean(leaderPoly);
 
+  const avgGap = (() => {
+    if (!selfValues || !leaderValues) return null;
+    const diffs = DIMENSION_ORDER.map((d) => {
+      const s = selfValues[d];
+      const l = leaderValues[d];
+      return typeof s === 'number' && typeof l === 'number' ? l - s : null;
+    }).filter((v): v is number => v !== null);
+    if (diffs.length === 0) return null;
+    return diffs.reduce((acc, v) => acc + v, 0) / diffs.length;
+  })();
+
   return (
     <div className="space-y-3">
-      <div className="flex items-center gap-4 text-xs">
-        <span className="inline-flex items-center gap-1.5 text-slate-800 font-medium">
-          <span
-            className={`w-2.5 h-2.5 rounded-sm ${hasLeader ? 'bg-slate-400' : 'bg-teal-700'}`}
-          />
-          <span>Autoevaluación</span>
-        </span>
-        {hasLeader && (
-          <span className="inline-flex items-center gap-1.5 text-slate-900 font-medium">
-            <span className="w-2.5 h-2.5 rounded-sm bg-teal-700" />
-            <span>Valoración del líder</span>
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div className="flex items-center gap-4">
+          <span className="inline-flex items-center gap-1.5 text-[#141313] font-medium">
+            <span
+              className={`w-2.5 h-2.5 rounded-sm ${hasLeader ? 'bg-[#8f9193]' : 'bg-[#003f9b]'}`}
+            />
+            <span>Autoevaluación</span>
+          </span>
+          {hasLeader && (
+            <span className="inline-flex items-center gap-1.5 text-[#141313] font-medium">
+              <span className="w-2.5 h-2.5 rounded-sm bg-[#003f9b]" />
+              <span>Valoración del líder</span>
+            </span>
+          )}
+        </div>
+        {avgGap !== null && (
+          <span className="font-mono tabular-nums font-semibold text-[#5e47df]">
+            Brecha prom.: {avgGap >= 0 ? `+${avgGap.toFixed(1)}` : avgGap.toFixed(1)}
           </span>
         )}
       </div>
@@ -247,8 +265,8 @@ export const DimensionRadarChart: React.FC<RadarChartProps> = ({ selfValues, lea
         {selfPoly && (
           <polygon
             points={selfPoly}
-            fill={hasLeader ? 'rgba(100, 116, 139, 0.16)' : 'rgba(11, 77, 162, 0.18)'}
-            stroke={hasLeader ? '#64748b' : '#0b4da2'}
+            fill={hasLeader ? 'rgba(143, 145, 147, 0.16)' : 'rgba(0, 63, 155, 0.18)'}
+            stroke={hasLeader ? '#8f9193' : '#003f9b'}
             strokeWidth={hasLeader ? 1.75 : 2.2}
           />
         )}
@@ -256,8 +274,8 @@ export const DimensionRadarChart: React.FC<RadarChartProps> = ({ selfValues, lea
         {leaderPoly && (
           <polygon
             points={leaderPoly}
-            fill="rgba(11, 77, 162, 0.2)"
-            stroke="#0b4da2"
+            fill="rgba(0, 63, 155, 0.2)"
+            stroke="#003f9b"
             strokeWidth={2.2}
           />
         )}

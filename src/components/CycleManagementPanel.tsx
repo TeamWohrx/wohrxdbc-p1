@@ -115,9 +115,9 @@ export const CycleManagementPanel: React.FC<CycleManagementPanelProps> = ({ mode
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <section className="lg:col-span-7 bg-white border border-slate-200 rounded-xl overflow-hidden">
           <div className="px-5 py-4 border-b border-slate-200 flex items-center gap-2">
-            <Calendar className="w-4 h-4 text-[#0b4da2] shrink-0" />
+            <Calendar className="w-4 h-4 text-[#003f9b] shrink-0" />
             <div>
-              <h2 className="text-sm font-semibold text-[#0f2a5c]">
+              <h2 className="text-sm font-semibold text-[#002863]">
                 Ciclos de evaluación configurados
               </h2>
               <p className="text-xs text-slate-500 mt-0.5">
@@ -149,7 +149,7 @@ export const CycleManagementPanel: React.FC<CycleManagementPanelProps> = ({ mode
                         type="button"
                         onClick={() => openEditCycle(c)}
                         title="Configurar nombre, trimestre y plazo"
-                        className="p-1 text-slate-400 hover:text-[#0b4da2] hover:bg-blue-50 rounded"
+                        className="p-1 text-slate-400 hover:text-[#003f9b] hover:bg-blue-50 rounded"
                       >
                         <Pencil className="w-3.5 h-3.5" />
                       </button>
@@ -182,7 +182,7 @@ export const CycleManagementPanel: React.FC<CycleManagementPanelProps> = ({ mode
                             `Se generaron ${count} evaluación(es) faltante(s) para ${c.periodLabel}.`
                           );
                         }}
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-[#0b4da2] bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-lg whitespace-nowrap"
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-[#003f9b] bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-lg whitespace-nowrap"
                       >
                         <RefreshCw className="w-3.5 h-3.5" />
                         <span>Generar ({missingCount})</span>
@@ -200,7 +200,7 @@ export const CycleManagementPanel: React.FC<CycleManagementPanelProps> = ({ mode
                       }}
                       className={`px-3 py-1.5 text-xs font-medium rounded-lg border whitespace-nowrap shrink-0 ${
                         c.status === 'abierto'
-                          ? 'bg-blue-50 text-[#0f2a5c] border-blue-200'
+                          ? 'bg-blue-50 text-[#002863] border-blue-200'
                           : 'bg-slate-100 text-slate-700 border-slate-200'
                       }`}
                     >
@@ -218,7 +218,7 @@ export const CycleManagementPanel: React.FC<CycleManagementPanelProps> = ({ mode
           className="lg:col-span-5 bg-white border border-slate-200 rounded-xl p-6 space-y-4"
         >
           <div>
-            <h2 className="text-sm font-semibold text-[#0f2a5c]">
+            <h2 className="text-sm font-semibold text-[#002863]">
               Crear y abrir nuevo ciclo de evaluación
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
@@ -312,7 +312,7 @@ export const CycleManagementPanel: React.FC<CycleManagementPanelProps> = ({ mode
 
           <button
             type="submit"
-            className="w-full px-4 py-2.5 text-sm font-semibold text-white bg-[#0b4da2] hover:bg-[#093d82] rounded-lg"
+            className="w-full px-4 py-2.5 text-sm font-semibold text-white bg-[#003f9b] hover:bg-[#003078] rounded-lg"
           >
             Abrir período y generar evaluaciones
           </button>
@@ -324,7 +324,7 @@ export const CycleManagementPanel: React.FC<CycleManagementPanelProps> = ({ mode
         <div
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0a1f47]/50"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#141313]/50"
           onClick={() => setEditingCycle(null)}
         >
           <form
@@ -333,7 +333,7 @@ export const CycleManagementPanel: React.FC<CycleManagementPanelProps> = ({ mode
             className="w-full max-w-md bg-white border border-slate-200 rounded-2xl shadow-xl overflow-hidden"
           >
             <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50/70">
-              <h3 className="text-sm font-bold text-[#0f2a5c]">
+              <h3 className="text-sm font-bold text-[#002863]">
                 Configurar ciclo · {editingCycle.periodLabel}
               </h3>
               <button
@@ -398,7 +398,7 @@ export const CycleManagementPanel: React.FC<CycleManagementPanelProps> = ({ mode
               </button>
               <button
                 type="submit"
-                className="px-4 py-1.5 text-xs font-semibold text-white bg-[#0b4da2] hover:bg-[#093d82] rounded-lg"
+                className="px-4 py-1.5 text-xs font-semibold text-white bg-[#003f9b] hover:bg-[#003078] rounded-lg"
               >
                 Guardar cambios
               </button>
@@ -412,7 +412,7 @@ export const CycleManagementPanel: React.FC<CycleManagementPanelProps> = ({ mode
         <section className="bg-white border border-slate-200 rounded-xl p-6 space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <h2 className="text-base font-semibold text-[#0f2a5c]">
+              <h2 className="text-base font-semibold text-[#002863]">
                 Estados de evaluación — {selectedStatusCycle.periodLabel}
               </h2>
               <p className="text-xs text-slate-500 mt-0.5">
@@ -488,7 +488,7 @@ export const CycleManagementPanel: React.FC<CycleManagementPanelProps> = ({ mode
                                   `${selectedStatusCycle.id}_${u.id}`,
                                 ]);
                               }}
-                              className="inline-flex items-center gap-1 text-xs font-medium text-[#0b4da2] hover:underline whitespace-nowrap"
+                              className="inline-flex items-center gap-1 text-xs font-medium text-[#003f9b] hover:underline whitespace-nowrap"
                             >
                               <Bell className="w-3.5 h-3.5" />
                               <span>{reminded ? 'Enviado' : 'Recordar'}</span>

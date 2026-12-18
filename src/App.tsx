@@ -187,12 +187,12 @@ const WohrxShell: React.FC = () => {
     : currentUser.area ?? 'Sin área';
 
   return (
-    <div className="min-h-screen bg-[#f4f6fa] flex flex-col lg:flex-row">
-      {/* Sidebar Desktop (Wohrx Navy) */}
-      <aside className="hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 bg-[#0f2a5c] text-white border-r border-[#0a1f47]">
-        <div className="px-5 py-4 border-b border-white/10 flex items-center gap-3">
+    <div className="min-h-screen bg-[#f5f7fb] flex flex-col lg:flex-row">
+      {/* Sidebar Desktop (Identidad Wohrx V6: Negro -> Azul) */}
+      <aside className="hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 bg-wohrx-sidebar text-white border-r border-[#141313]">
+        <div className="px-5 py-4 border-b border-white/10 flex items-center gap-3 relative">
           <div className="w-9 h-9 rounded-lg bg-white flex items-center justify-center shrink-0 shadow-xs">
-            <WohrxLogoMark className="w-5 h-5 text-[#0b4da2]" />
+            <WohrxLogoMark className="w-5 h-5 text-[#003f9b]" />
           </div>
           <div className="min-w-0 leading-tight">
             <p className="text-[10px] font-bold tracking-wider uppercase text-blue-200/80">
@@ -202,6 +202,10 @@ const WohrxShell: React.FC = () => {
               Wohrx BDC
             </p>
           </div>
+          <span
+            aria-hidden="true"
+            className="absolute inset-x-0 bottom-0 h-[2px] bg-gradient-to-r from-[#003f9b] via-[#5e47df] to-[#ff3282]"
+          />
         </div>
 
         <nav className="flex-1 px-3 py-5 space-y-1 overflow-y-auto" aria-label="Navegación principal">
@@ -247,13 +251,13 @@ const WohrxShell: React.FC = () => {
                   <span className="flex items-center gap-3 min-w-0">
                     <Icon
                       className={`w-4 h-4 shrink-0 ${
-                        isActive ? 'text-pink-400' : 'text-blue-200/70'
+                        isActive ? 'text-[#ff3282]' : 'text-blue-200/70'
                       }`}
                     />
                     <span className="truncate">{label}</span>
                   </span>
                   {unreadReportsCount > 0 && (
-                    <span className="px-1.5 py-0.5 text-[10px] font-mono font-bold rounded bg-pink-500 text-white tabular-nums shrink-0">
+                    <span className="px-1.5 py-0.5 text-[10px] font-mono font-bold rounded bg-[#ff3282] text-white tabular-nums shrink-0">
                       {unreadReportsCount}
                     </span>
                   )}
@@ -264,24 +268,24 @@ const WohrxShell: React.FC = () => {
         </nav>
 
         {/* Cambio rápido de cuenta (solo Administrador principal) + sincronización */}
-        <div className="p-4 border-t border-white/10 space-y-3 bg-[#0a1f47]">
+        <div className="p-4 border-t border-white/10 space-y-3 bg-[#141313]/55">
           {isPrimaryAdmin(currentUser) && (
             <div className="space-y-1.5">
               <label
                 htmlFor="desktop-account-switcher"
                 className="text-[11px] font-medium text-blue-200/80 flex items-center gap-1.5"
               >
-                <Users className="w-3.5 h-3.5 text-pink-400" />
+                <Users className="w-3.5 h-3.5 text-[#ff3282]" />
                 <span>Cambiar cuenta</span>
               </label>
               <select
                 id="desktop-account-switcher"
                 value={currentUser.id}
                 onChange={(e) => switchAccountAsPrimaryAdmin(e.target.value)}
-                className="w-full px-2.5 py-1.5 text-xs bg-[#153673] border border-white/15 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-blue-400"
+                className="w-full px-2.5 py-1.5 text-xs bg-[#003078] border border-white/15 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-[#ff3282]/70"
               >
                 {activeUsers.map((u) => (
-                  <option key={u.id} value={u.id} className="bg-[#0f2a5c] text-white">
+                  <option key={u.id} value={u.id} className="bg-[#002863] text-white">
                     {u.isSystemAccount
                       ? `${u.name} (Principal)`
                       : `${u.name} · ${formatUserFunctions(u)}`}
@@ -322,16 +326,16 @@ const WohrxShell: React.FC = () => {
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
-              className="lg:hidden p-2 text-[#0f2a5c] hover:bg-slate-100 rounded-lg"
+              className="lg:hidden p-2 text-[#003f9b] hover:bg-[#eef3fb] rounded-lg"
               aria-label="Abrir menú"
             >
               <Menu className="w-5 h-5" />
             </button>
             <div className="min-w-0">
-              <p className="text-[11px] font-medium text-slate-400 leading-none mb-1 hidden sm:block">
+              <p className="text-[11px] font-medium text-[#8f9193] leading-none mb-1 hidden sm:block">
                 Portal de desarrollo · Wohrx
               </p>
-              <p className="text-sm font-bold text-[#0f2a5c] truncate leading-tight">
+              <p className="text-sm font-bold text-[#003f9b] truncate leading-tight">
                 {activeSectionTitle}
               </p>
             </div>
@@ -339,10 +343,10 @@ const WohrxShell: React.FC = () => {
 
           <div className="flex items-center gap-4 shrink-0">
             <div className="hidden sm:block text-right">
-              <p className="text-xs font-semibold text-[#0f2a5c]">
+              <p className="text-xs font-semibold text-[#141313]">
                 {currentUser.name}
                 {currentUser.legajo && (
-                  <span className="ml-1.5 font-mono text-[11px] font-normal text-slate-400">
+                  <span className="ml-1.5 font-mono text-[11px] font-normal text-[#8f9193]">
                     ({currentUser.legajo})
                   </span>
                 )}
@@ -356,13 +360,13 @@ const WohrxShell: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setNotifOpen(true)}
-                className="relative inline-flex items-center gap-2 px-3 py-2 text-xs font-semibold text-pink-700 bg-pink-50 hover:bg-pink-100 border border-pink-200/80 rounded-lg whitespace-nowrap shrink-0 transition-colors"
+                className="relative inline-flex items-center gap-2 px-3 py-2 text-xs font-semibold text-[#c8175f] bg-[#fff0f6] hover:bg-[#ffe0ec] border border-[#ffc2da] rounded-lg whitespace-nowrap shrink-0 transition-colors"
                 aria-label="Abrir recordatorios y avisos"
               >
-                <Bell className="w-4 h-4" />
+                <Bell className="w-4 h-4 text-[#ff3282]" />
                 <span className="hidden sm:inline">Avisos</span>
                 {unreadCount > 0 && (
-                  <span className="font-mono font-bold text-pink-800 tabular-nums">
+                  <span className="font-mono font-bold text-[#a0114b] tabular-nums">
                     {unreadCount}
                   </span>
                 )}
@@ -374,20 +378,24 @@ const WohrxShell: React.FC = () => {
         {/* Drawer móvil */}
         {mobileMenuOpen && (
           <div
-            className="fixed inset-0 z-50 lg:hidden flex bg-[#0a1f47]/60"
+            className="fixed inset-0 z-50 lg:hidden flex bg-[#141313]/60"
             onClick={() => setMobileMenuOpen(false)}
           >
             <div
-              className="w-72 max-w-[85vw] bg-[#0f2a5c] text-white h-full flex flex-col border-r border-[#0a1f47]"
+              className="w-72 max-w-[85vw] bg-wohrx-sidebar text-white h-full flex flex-col border-r border-[#141313]"
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="px-5 py-4 border-b border-white/10 flex items-center justify-between">
+              <div className="px-5 py-4 border-b border-white/10 flex items-center justify-between relative">
                 <div className="flex items-center gap-2.5">
                   <div className="w-8 h-8 rounded-lg bg-white flex items-center justify-center shrink-0">
-                    <WohrxLogoMark className="w-4 h-4 text-[#0b4da2]" />
+                    <WohrxLogoMark className="w-4 h-4 text-[#003f9b]" />
                   </div>
                   <span className="text-sm font-bold text-white">Wohrx BDC</span>
                 </div>
+                <span
+                  aria-hidden="true"
+                  className="absolute inset-x-0 bottom-0 h-[2px] bg-gradient-to-r from-[#003f9b] via-[#5e47df] to-[#ff3282]"
+                />
                 <button
                   type="button"
                   onClick={() => setMobileMenuOpen(false)}
@@ -441,13 +449,13 @@ const WohrxShell: React.FC = () => {
                         <span className="flex items-center gap-3 min-w-0">
                           <Icon
                             className={`w-4 h-4 shrink-0 ${
-                              isActive ? 'text-pink-400' : 'text-blue-200/70'
+                              isActive ? 'text-[#ff3282]' : 'text-blue-200/70'
                             }`}
                           />
                           <span className="truncate">{label}</span>
                         </span>
                         {unreadReportsCount > 0 && (
-                          <span className="px-1.5 py-0.5 text-[10px] font-mono font-bold rounded bg-pink-500 text-white tabular-nums shrink-0">
+                          <span className="px-1.5 py-0.5 text-[10px] font-mono font-bold rounded bg-[#ff3282] text-white tabular-nums shrink-0">
                             {unreadReportsCount}
                           </span>
                         )}
@@ -457,7 +465,7 @@ const WohrxShell: React.FC = () => {
                 })}
               </nav>
 
-              <div className="p-4 border-t border-white/10 space-y-3 bg-[#0a1f47]">
+              <div className="p-4 border-t border-white/10 space-y-3 bg-[#141313]/55">
                 {isPrimaryAdmin(currentUser) && (
                   <div className="space-y-1">
                     <label
@@ -473,10 +481,10 @@ const WohrxShell: React.FC = () => {
                         switchAccountAsPrimaryAdmin(e.target.value);
                         setMobileMenuOpen(false);
                       }}
-                      className="w-full px-2.5 py-2 text-xs bg-[#153673] border border-white/15 rounded-lg text-white"
+                      className="w-full px-2.5 py-2 text-xs bg-[#003078] border border-white/15 rounded-lg text-white"
                     >
                       {activeUsers.map((u) => (
-                        <option key={u.id} value={u.id} className="bg-[#0f2a5c] text-white">
+                        <option key={u.id} value={u.id} className="bg-[#002863] text-white">
                           {u.isSystemAccount
                             ? `${u.name} (Principal)`
                             : `${u.name} · ${formatUserFunctions(u)}`}

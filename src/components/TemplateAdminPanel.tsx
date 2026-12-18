@@ -623,17 +623,17 @@ export const TemplateAdminPanel: React.FC = () => {
       <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-4">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div>
-            <h2 className="text-base font-semibold text-[#0f2a5c]">
+            <h2 className="text-base font-semibold text-[#002863]">
               Plantilla BDC activa: {activeTpl.title} (v{activeTpl.version})
             </h2>
             <p className="text-xs text-slate-500 mt-1">
               Editá, reordená, mové entre secciones o eliminá preguntas del borrador. Al publicar se crea la versión{' '}
-              <span className="font-mono font-semibold text-[#0f2a5c]">v{nextVersionLabel}</span> sin alterar ciclos anteriores.
+              <span className="font-mono font-semibold text-[#002863]">v{nextVersionLabel}</span> sin alterar ciclos anteriores.
             </p>
           </div>
 
           <div className="flex items-center gap-2 text-xs text-slate-700 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 shrink-0 tabular-nums">
-            <Clock className="w-3.5 h-3.5 text-[#0b4da2] shrink-0" />
+            <Clock className="w-3.5 h-3.5 text-[#003f9b] shrink-0" />
             <span>
               {estimate.activeCount} preguntas activas · ~{estimate.min} a {estimate.max} min
             </span>
@@ -650,7 +650,7 @@ export const TemplateAdminPanel: React.FC = () => {
                 key={tpl.id}
                 className={`px-2.5 py-1 rounded-md border tabular-nums ${
                   tpl.active
-                    ? 'bg-blue-50 border-blue-200 text-[#0f2a5c] font-medium'
+                    ? 'bg-blue-50 border-blue-200 text-[#002863] font-medium'
                     : 'bg-slate-50 border-slate-200 text-slate-600'
                 }`}
               >
@@ -681,7 +681,7 @@ export const TemplateAdminPanel: React.FC = () => {
               }}
               className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border transition-colors ${
                 subTab === id
-                  ? 'bg-[#0f2a5c] text-white border-[#0f2a5c]'
+                  ? 'bg-[#002863] text-white border-[#002863]'
                   : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
               }`}
             >
@@ -700,15 +700,15 @@ export const TemplateAdminPanel: React.FC = () => {
       )}
 
       {draftNotice && (
-        <div className="flex items-start justify-between gap-3 bg-blue-50 border border-blue-200 text-[#0f2a5c] rounded-xl px-4 py-3 text-xs">
+        <div className="flex items-start justify-between gap-3 bg-blue-50 border border-blue-200 text-[#002863] rounded-xl px-4 py-3 text-xs">
           <div className="flex items-start gap-2">
-            <CheckCircle2 className="w-4 h-4 text-[#0b4da2] shrink-0 mt-0.5" />
+            <CheckCircle2 className="w-4 h-4 text-[#003f9b] shrink-0 mt-0.5" />
             <span>{draftNotice}</span>
           </div>
           <button
             type="button"
             onClick={() => setDraftNotice('')}
-            className="text-[#0b4da2] hover:underline shrink-0 font-medium"
+            className="text-[#003f9b] hover:underline shrink-0 font-medium"
           >
             Ocultar
           </button>
@@ -763,7 +763,7 @@ export const TemplateAdminPanel: React.FC = () => {
               <button
                 type="button"
                 onClick={openCreatorWithDefaults}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-[#0b4da2] hover:bg-[#093d82] rounded-lg whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-[#003f9b] hover:bg-[#003078] rounded-lg whitespace-nowrap"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>{showNewQuestionForm ? 'Cerrar asistente' : 'Nueva pregunta / tarea'}</span>
@@ -812,7 +812,7 @@ export const TemplateAdminPanel: React.FC = () => {
               className="border border-blue-200 bg-blue-50/40 rounded-xl p-5 space-y-4"
             >
               <div>
-                <h3 className="text-sm font-semibold text-[#0f2a5c]">
+                <h3 className="text-sm font-semibold text-[#002863]">
                   ¿Qué tipo de consigna querés sumar?
                 </h3>
                 <p className="text-xs text-slate-600 mt-0.5">
@@ -830,7 +830,7 @@ export const TemplateAdminPanel: React.FC = () => {
                       onClick={() => handleSelectPreset(id)}
                       className={`p-3 rounded-xl border text-left transition-all flex flex-col justify-between gap-2 ${
                         selected
-                          ? 'bg-white border-[#0b4da2] ring-2 ring-blue-100 shadow-xs'
+                          ? 'bg-white border-[#003f9b] ring-2 ring-blue-100 shadow-xs'
                           : 'bg-white/80 border-slate-200 hover:border-slate-300'
                       }`}
                     >
@@ -838,13 +838,13 @@ export const TemplateAdminPanel: React.FC = () => {
                         <div className="flex items-center justify-between gap-1">
                           <Icon
                             className={`w-4 h-4 ${
-                              selected ? 'text-[#0b4da2]' : 'text-slate-500'
+                              selected ? 'text-[#003f9b]' : 'text-slate-500'
                             }`}
                           />
                           <span
                             className={`text-[10px] font-semibold px-1.5 py-0.5 rounded ${
                               selected
-                                ? 'bg-blue-50 text-[#0b4da2]'
+                                ? 'bg-blue-50 text-[#003f9b]'
                                 : 'bg-slate-100 text-slate-600'
                             }`}
                           >
@@ -969,7 +969,7 @@ export const TemplateAdminPanel: React.FC = () => {
                     </button>
                     <button
                       type="submit"
-                      className="px-4 py-2 text-xs font-semibold text-white bg-[#0b4da2] hover:bg-[#093d82] rounded-lg"
+                      className="px-4 py-2 text-xs font-semibold text-white bg-[#003f9b] hover:bg-[#003078] rounded-lg"
                     >
                       Agregar al borrador
                     </button>
@@ -1008,10 +1008,10 @@ export const TemplateAdminPanel: React.FC = () => {
                     <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
                       <div className="flex-1 min-w-0 space-y-1.5">
                         <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
-                          <span className="font-mono font-semibold text-[#0f2a5c] bg-slate-100 px-1.5 py-0.5 rounded">
+                          <span className="font-mono font-semibold text-[#002863] bg-slate-100 px-1.5 py-0.5 rounded">
                             {q.sectionId.replace('sec_', 'S')}.{q.order}
                           </span>
-                          <span className="px-2 py-0.5 rounded bg-blue-50 text-[#0b4da2] font-medium">
+                          <span className="px-2 py-0.5 rounded bg-blue-50 text-[#003f9b] font-medium">
                             {typeInfo.shortLabel}
                           </span>
                           <span className="font-medium text-slate-700">{q.dimension}</span>
@@ -1060,7 +1060,7 @@ export const TemplateAdminPanel: React.FC = () => {
                           className={`px-2.5 py-1.5 text-xs font-medium rounded-md border ${
                             q.active
                               ? 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
-                              : 'bg-blue-50 text-[#0b4da2] border-blue-200'
+                              : 'bg-blue-50 text-[#003f9b] border-blue-200'
                           }`}
                         >
                           {q.active ? 'Desactivar' : 'Activar'}
@@ -1071,7 +1071,7 @@ export const TemplateAdminPanel: React.FC = () => {
                             setConfirmDeleteId(null);
                             setExpandedQuestionId(isExpanded ? null : q.id);
                           }}
-                          className="px-2.5 py-1.5 text-xs font-medium text-[#0b4da2] bg-blue-50 hover:bg-blue-100 rounded-md"
+                          className="px-2.5 py-1.5 text-xs font-medium text-[#003f9b] bg-blue-50 hover:bg-blue-100 rounded-md"
                         >
                           {isExpanded ? 'Cerrar' : 'Editar'}
                         </button>
@@ -1323,7 +1323,7 @@ export const TemplateAdminPanel: React.FC = () => {
             <button
               type="button"
               onClick={handlePublishVersion}
-              className="px-5 py-2.5 text-sm font-semibold text-white bg-[#0b4da2] hover:bg-[#093d82] rounded-lg whitespace-nowrap"
+              className="px-5 py-2.5 text-sm font-semibold text-white bg-[#003f9b] hover:bg-[#003078] rounded-lg whitespace-nowrap"
             >
               Publicar nueva versión (v{nextVersionLabel})
             </button>
@@ -1338,7 +1338,7 @@ export const TemplateAdminPanel: React.FC = () => {
             <button
               type="button"
               onClick={startCreateNewScale}
-              className="w-full inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 text-xs font-semibold text-white bg-[#0b4da2] hover:bg-[#093d82] rounded-xl"
+              className="w-full inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 text-xs font-semibold text-white bg-[#003f9b] hover:bg-[#003078] rounded-xl"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Nueva escala / criterio</span>
@@ -1361,7 +1361,7 @@ export const TemplateAdminPanel: React.FC = () => {
                       : 'hover:bg-slate-50'
                   }`}
                 >
-                  <p className="text-xs font-mono font-semibold text-[#0b4da2]">{sc.id}</p>
+                  <p className="text-xs font-mono font-semibold text-[#003f9b]">{sc.id}</p>
                   <p className="text-sm font-medium text-slate-900 mt-0.5">{sc.name}</p>
                 </button>
               ))}
@@ -1373,13 +1373,13 @@ export const TemplateAdminPanel: React.FC = () => {
             className="lg:col-span-8 bg-white border border-slate-200 rounded-xl p-6 space-y-4"
           >
             <div>
-              <h3 className="text-sm font-semibold text-[#0f2a5c]">
+              <h3 className="text-sm font-semibold text-[#002863]">
                 {isCreatingScale ? (
                   <>Crear nueva escala / criterio de valoración</>
                 ) : (
                   <>
                     Editar criterio{' '}
-                    <span className="font-mono text-[#0b4da2]">{scaleDraft.id}</span>
+                    <span className="font-mono text-[#003f9b]">{scaleDraft.id}</span>
                   </>
                 )}
               </h3>
@@ -1476,7 +1476,7 @@ export const TemplateAdminPanel: React.FC = () => {
               )}
               <button
                 type="submit"
-                className="px-4 py-2 text-xs font-semibold text-white bg-[#0b4da2] hover:bg-[#093d82] rounded-lg"
+                className="px-4 py-2 text-xs font-semibold text-white bg-[#003f9b] hover:bg-[#003078] rounded-lg"
               >
                 {isCreatingScale ? 'Crear criterio de valoración' : 'Guardar cambios de escala'}
               </button>
@@ -1490,7 +1490,7 @@ export const TemplateAdminPanel: React.FC = () => {
         <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-200">
             <div>
-              <h3 className="text-sm font-semibold text-[#0f2a5c]">
+              <h3 className="text-sm font-semibold text-[#002863]">
                 Exportación e importación CSV de la plantilla
               </h3>
               <p className="text-xs text-slate-500 mt-0.5">
@@ -1512,7 +1512,7 @@ export const TemplateAdminPanel: React.FC = () => {
               <label className="text-xs font-semibold text-slate-800">
                 Importar CSV (subir archivo o pegar contenido)
               </label>
-              <label className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#0b4da2] bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-lg cursor-pointer">
+              <label className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#003f9b] bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-lg cursor-pointer">
                 <Upload className="w-3.5 h-3.5" />
                 <span>Seleccionar archivo .csv</span>
                 <input
@@ -1532,7 +1532,7 @@ export const TemplateAdminPanel: React.FC = () => {
                 setCsvValidation(null);
               }}
               placeholder="id,seccion,orden,grupo,texto,tipo,escala_id,dimension,cuenta_para_desempeno,obligatoria,permite_no_aplica,visibilidad,frecuencia,activa,campo_ejemplo"
-              className="w-full px-3 py-2 text-xs font-mono border border-slate-200 rounded-lg bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0b4da2]"
+              className="w-full px-3 py-2 text-xs font-mono border border-slate-200 rounded-lg bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#003f9b]"
             />
 
             <div className="flex flex-wrap items-center gap-2">
@@ -1550,7 +1550,7 @@ export const TemplateAdminPanel: React.FC = () => {
               <button
                 type="button"
                 onClick={handleValidateCsv}
-                className="px-4 py-2 text-xs font-semibold text-white bg-[#0f2a5c] hover:bg-[#0a1f47] rounded-lg"
+                className="px-4 py-2 text-xs font-semibold text-white bg-[#002863] hover:bg-[#141313] rounded-lg"
               >
                 Validar y previsualizar CSV
               </button>
@@ -1574,7 +1574,7 @@ export const TemplateAdminPanel: React.FC = () => {
           {csvValidation && csvValidation.ok && (
             <div className="space-y-4 border border-blue-200 bg-blue-50/40 rounded-xl p-4">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="text-xs text-[#0f2a5c]">
+                <div className="text-xs text-[#002863]">
                   <p className="font-semibold">
                     Vista previa válida: {csvValidation.questions.length} preguntas listas para importar
                   </p>
@@ -1585,7 +1585,7 @@ export const TemplateAdminPanel: React.FC = () => {
                 <button
                   type="button"
                   onClick={handleApplyCsvImport}
-                  className="px-4 py-2 text-xs font-semibold text-white bg-[#0b4da2] hover:bg-[#093d82] rounded-lg whitespace-nowrap shrink-0"
+                  className="px-4 py-2 text-xs font-semibold text-white bg-[#003f9b] hover:bg-[#003078] rounded-lg whitespace-nowrap shrink-0"
                 >
                   Aplicar y publicar versión v{nextVersionLabel}
                 </button>
@@ -1637,14 +1637,14 @@ export const TemplateAdminPanel: React.FC = () => {
         <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-6">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
             <div>
-              <h3 className="text-base font-semibold text-[#0f2a5c]">
+              <h3 className="text-base font-semibold text-[#002863]">
                 Vista previa como colaborador · {draftTitle}
               </h3>
               <p className="text-xs text-slate-500 mt-0.5">
                 Simulación de lectura del formulario activo del Wohrx Global Internship Program (solo preguntas activas).
               </p>
             </div>
-            <div className="text-xs font-medium text-[#0f2a5c] bg-blue-50 border border-blue-200 rounded-lg px-3 py-1.5 tabular-nums">
+            <div className="text-xs font-medium text-[#002863] bg-blue-50 border border-blue-200 rounded-lg px-3 py-1.5 tabular-nums">
               Tiempo estimado de respuesta: ~{estimate.min} a {estimate.max} minutos ({estimate.activeCount} preguntas activas)
             </div>
           </div>
@@ -1665,7 +1665,7 @@ export const TemplateAdminPanel: React.FC = () => {
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <h4 className="text-sm font-semibold text-[#0f2a5c]">{sec.title}</h4>
+                    <h4 className="text-sm font-semibold text-[#002863]">{sec.title}</h4>
                     {sec.id === 'sec_3' && <Lock className="w-3.5 h-3.5 text-slate-500" />}
                   </div>
                   {sec.privacyNotice && (

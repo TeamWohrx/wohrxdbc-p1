@@ -50,11 +50,11 @@ export const PersonalProfileView: React.FC = () => {
     <div className="space-y-6 max-w-4xl">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-slate-200 pb-6">
         <div className="flex items-center gap-4">
-          <div className="w-14 h-14 rounded-xl bg-[#0f2a5c] text-white flex items-center justify-center text-lg font-bold shrink-0">
+          <div className="w-14 h-14 rounded-xl bg-wohrx-gradient text-white flex items-center justify-center text-lg font-bold shrink-0 shadow-xs">
             {currentUser.avatarInitials}
           </div>
           <div>
-            <h1 className="text-2xl font-bold text-[#0f2a5c]">{currentUser.name}</h1>
+            <h1 className="text-2xl font-bold text-[#002863]">{currentUser.name}</h1>
             <p className="text-sm text-slate-600 mt-0.5">
               {currentUser.title} · {currentUser.area ?? 'Sin área'}
             </p>
@@ -78,7 +78,7 @@ export const PersonalProfileView: React.FC = () => {
           <button
             type="button"
             onClick={handleExportPdf}
-            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-white bg-[#0b4da2] hover:bg-[#083c82] rounded-lg whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-white bg-[#003f9b] hover:bg-[#003078] rounded-lg whitespace-nowrap shrink-0"
           >
             <FileText className="w-3.5 h-3.5" />
             <span>Descargar PDF</span>
@@ -87,30 +87,33 @@ export const PersonalProfileView: React.FC = () => {
       </div>
 
       {/* Información general */}
-      <section className="bg-white border border-slate-200 rounded-xl p-6 space-y-4 shadow-xs">
-        <h2 className="text-base font-bold text-[#0f2a5c]">Información general</h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 p-4 bg-[#f4f6fa] border border-slate-200 rounded-lg text-sm">
-          <div>
-            <p className="text-xs text-slate-500">Nombre</p>
-            <p className="font-medium text-slate-900 mt-0.5">{currentUser.name}</p>
-          </div>
-          <div>
-            <p className="text-xs text-slate-500">Área</p>
-            <p className="font-medium text-slate-900 mt-0.5">{currentUser.area ?? 'Sin área'}</p>
-          </div>
-          <div>
-            <p className="text-xs text-slate-500">Funciones</p>
-            <p className="font-medium text-slate-900 mt-0.5">{formatUserFunctions(currentUser)}</p>
-          </div>
-          <div>
-            <p className="text-xs text-slate-500">Período</p>
-            <p className="font-medium text-slate-900 mt-0.5">{activeCycle?.periodLabel ?? '—'}</p>
+      <section className="bg-white border border-slate-200/90 rounded-2xl overflow-hidden shadow-xs">
+        <div aria-hidden="true" className="h-1 w-full wohrx-top-strip" />
+        <div className="p-6 space-y-4">
+          <h2 className="text-base font-bold text-[#002863]">Información general</h2>
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-5 pt-3 border-t border-slate-200/70 text-sm">
+            <div>
+              <p className="text-xs text-slate-500">Nombre</p>
+              <p className="font-medium text-[#141313] mt-0.5">{currentUser.name}</p>
+            </div>
+            <div>
+              <p className="text-xs text-slate-500">Área</p>
+              <p className="font-medium text-[#141313] mt-0.5">{currentUser.area ?? 'Sin área'}</p>
+            </div>
+            <div>
+              <p className="text-xs text-slate-500">Funciones</p>
+              <p className="font-medium text-[#141313] mt-0.5">{formatUserFunctions(currentUser)}</p>
+            </div>
+            <div>
+              <p className="text-xs text-slate-500">Período</p>
+              <p className="font-medium text-[#141313] mt-0.5">{activeCycle?.periodLabel ?? '—'}</p>
+            </div>
           </div>
         </div>
       </section>
 
       <section className="space-y-4 pt-2">
-        <h2 className="text-base font-bold text-[#0f2a5c]">
+        <h2 className="text-base font-bold text-[#002863]">
           Historial de evaluaciones BDC
         </h2>
 
@@ -135,7 +138,7 @@ export const PersonalProfileView: React.FC = () => {
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <h3 className="text-base font-bold text-[#0f2a5c]">
+                    <h3 className="text-base font-bold text-[#002863]">
                       {cycle.periodLabel}
                     </h3>
                     <p className="text-xs text-slate-500 mt-0.5 tabular-nums">
@@ -146,15 +149,15 @@ export const PersonalProfileView: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-5 gap-3">
+                <div className="grid grid-cols-2 sm:grid-cols-5 divide-y sm:divide-y-0 sm:divide-x divide-slate-200/70 pt-3 border-t border-slate-100">
                   {DIMENSION_ORDER.map((dim) => {
                     const sVal = sa?.dimensionAverages[dim];
                     return (
-                      <div key={dim} className="p-3 bg-[#f4f6fa] border border-slate-200 rounded-lg">
+                      <div key={dim} className="py-2 sm:py-0 sm:px-3 first:sm:pl-0 last:sm:pr-0">
                         <p className="text-xs text-slate-500 truncate">
                           {DIMENSION_LABELS[dim]}
                         </p>
-                        <p className="mt-1 text-sm font-mono font-semibold tabular-nums text-slate-900">
+                        <p className="mt-1 text-sm font-mono font-semibold tabular-nums text-[#002863]">
                           {typeof sVal === 'number' ? `${sVal.toFixed(1)} / 5` : '—'}
                         </p>
                       </div>

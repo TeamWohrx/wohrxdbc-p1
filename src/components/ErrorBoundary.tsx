@@ -47,12 +47,14 @@ export class ErrorBoundary extends React.Component<
     }
 
     return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6">
-        <div className="max-w-lg w-full bg-white border border-slate-200 rounded-xl p-6 space-y-4">
+      <div className="min-h-screen bg-[#f5f7fb] flex items-center justify-center p-6">
+        <div className="max-w-lg w-full bg-white border border-slate-200/90 rounded-2xl overflow-hidden shadow-xs">
+          <div aria-hidden="true" className="h-1.5 w-full wohrx-top-strip" />
+          <div className="p-6 space-y-4">
           <div className="flex items-start gap-3">
             <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
             <div>
-              <h1 className="text-base font-semibold text-slate-900">
+              <h1 className="text-base font-semibold text-[#003f9b]">
                 {this.state.isPermissionError
                   ? 'No se pudo acceder a los datos compartidos'
                   : this.state.isQuotaError
@@ -72,11 +74,12 @@ export class ErrorBoundary extends React.Component<
           <button
             type="button"
             onClick={() => window.location.reload()}
-            className="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-teal-700 hover:bg-teal-800 rounded-lg transition-colors"
+            className="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-[#003f9b] hover:bg-[#003078] rounded-lg transition-colors"
           >
             <RefreshCw className="w-4 h-4" />
             <span>Recargar aplicación</span>
           </button>
+          </div>
         </div>
       </div>
     );
