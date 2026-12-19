@@ -669,7 +669,7 @@ export const HrWorkspaceView: React.FC<HrWorkspaceViewProps> = ({ activeTab }) =
                         <div className="flex items-start justify-between gap-2">
                           <p className="text-sm font-semibold text-slate-900 truncate">{u.name}</p>
                           <span
-                            className={`px-2 py-0.5 text-[10px] font-medium rounded border shrink-0 ${BDC_STATUS_STYLE[status]}`}
+                            className={`px-2 py-0.5 text-[11px] font-medium rounded border shrink-0 ${BDC_STATUS_STYLE[status]}`}
                           >
                             {BDC_STATUS_LABELS[status]}
                           </span>
@@ -768,7 +768,7 @@ export const HrWorkspaceView: React.FC<HrWorkspaceViewProps> = ({ activeTab }) =
                             </p>
                             <p className="text-base font-mono font-bold text-[#002863] tabular-nums mt-0.5">
                               {typeof val === 'number' ? val.toFixed(1) : '—'}
-                              <span className="text-[10px] font-normal text-slate-400"> / 5</span>
+                              <span className="text-[11px] font-normal text-slate-400"> / 5</span>
                             </p>
                           </div>
                         );

@@ -679,7 +679,7 @@ export const TemplateAdminPanel: React.FC = () => {
                 setPublishFeedback('');
                 setScaleFeedback('');
               }}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border transition-colors ${
+              className={`no-gradient-btn inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border transition-colors ${
                 subTab === id
                   ? 'bg-[#002863] text-white border-[#002863]'
                   : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
@@ -842,7 +842,7 @@ export const TemplateAdminPanel: React.FC = () => {
                             }`}
                           />
                           <span
-                            className={`text-[10px] font-semibold px-1.5 py-0.5 rounded ${
+                            className={`text-[11px] font-semibold px-1.5 py-0.5 rounded ${
                               selected
                                 ? 'bg-blue-50 text-[#003f9b]'
                                 : 'bg-slate-100 text-slate-600'

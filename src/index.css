@@ -1,5 +1,7 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme {
   --font-display: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
   --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
@@ -78,6 +80,7 @@
     font-family: var(--font-sans);
     color: #141313;
     background-color: #f5f7fb;
+    transition: background-color 180ms ease, color 180ms ease;
   }
 
   h1, h2, h3, h4, .font-display {
@@ -107,8 +110,225 @@
   background: linear-gradient(90deg, #003f9b 0%, #5e47df 56%, #ff3282 100%);
 }
 
+/* Degradado oficial Wohrx V6 en botones principales (excluye selectores y pestañas .no-gradient-btn) */
+button:not(.no-gradient-btn).bg-\[\#003f9b\],
+button:not(.no-gradient-btn).bg-teal-700,
+button:not(.no-gradient-btn).bg-\[\#002863\],
+button:not(.no-gradient-btn).bg-blue-600,
+button:not(.no-gradient-btn).bg-blue-700,
+button:not(.no-gradient-btn).bg-indigo-600 {
+  background-image: linear-gradient(90deg, #003f9b 0%, #5e47df 52%, #ff3282 100%);
+  background-color: transparent;
+  border-color: transparent;
+  color: #ffffff;
+  box-shadow: 0 1px 2px rgba(0, 40, 99, 0.14);
+  transition: filter 160ms ease, opacity 160ms ease, box-shadow 160ms ease;
+}
+
+button:not(.no-gradient-btn).bg-\[\#003f9b\]:hover:not(:disabled),
+button:not(.no-gradient-btn).bg-teal-700:hover:not(:disabled),
+button:not(.no-gradient-btn).bg-\[\#002863\]:hover:not(:disabled),
+button:not(.no-gradient-btn).bg-blue-600:hover:not(:disabled),
+button:not(.no-gradient-btn).bg-blue-700:hover:not(:disabled),
+button:not(.no-gradient-btn).bg-indigo-600:hover:not(:disabled) {
+  background-image: linear-gradient(90deg, #003f9b 0%, #5e47df 52%, #ff3282 100%);
+  filter: brightness(1.06);
+}
+
+button:not(.no-gradient-btn).bg-\[\#003f9b\]:active:not(:disabled),
+button:not(.no-gradient-btn).bg-teal-700:active:not(:disabled),
+button:not(.no-gradient-btn).bg-\[\#002863\]:active:not(:disabled),
+button:not(.no-gradient-btn).bg-blue-600:active:not(:disabled),
+button:not(.no-gradient-btn).bg-blue-700:active:not(:disabled),
+button:not(.no-gradient-btn).bg-indigo-600:active:not(:disabled) {
+  filter: brightness(0.95);
+}
+
+/* Indicador sutil de desplazamiento horizontal en tablas extensas (sin JS) */
+.overflow-x-auto {
+  background:
+    linear-gradient(to right, var(--table-edge-bg, #ffffff) 30%, rgba(255, 255, 255, 0)) left center / 28px 100% no-repeat local,
+    linear-gradient(to left, var(--table-edge-bg, #ffffff) 30%, rgba(255, 255, 255, 0)) right center / 28px 100% no-repeat local,
+    radial-gradient(farthest-side at 0 50%, rgba(15, 23, 42, 0.11), rgba(15, 23, 42, 0)) left center / 10px 100% no-repeat scroll,
+    radial-gradient(farthest-side at 100% 50%, rgba(15, 23, 42, 0.11), rgba(15, 23, 42, 0)) right center / 10px 100% no-repeat scroll;
+}
+
+.dark .overflow-x-auto {
+  --table-edge-bg: #131a29;
+  background:
+    linear-gradient(to right, #131a29 30%, rgba(19, 26, 41, 0)) left center / 28px 100% no-repeat local,
+    linear-gradient(to left, #131a29 30%, rgba(19, 26, 41, 0)) right center / 28px 100% no-repeat local,
+    radial-gradient(farthest-side at 0 50%, rgba(0, 0, 0, 0.45), rgba(0, 0, 0, 0)) left center / 10px 100% no-repeat scroll,
+    radial-gradient(farthest-side at 100% 50%, rgba(0, 0, 0, 0.45), rgba(0, 0, 0, 0)) right center / 10px 100% no-repeat scroll;
+}
+
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+/* =====================================================================
+   Modo Oscuro Wohrx V6
+   Obsidiana azulada inspirada en Negro (#141313) + Azul profundo Wohrx
+   ===================================================================== */
+.dark {
+  --wohrx-dark-canvas: #0b101b;
+  --wohrx-dark-surface: #131a29;
+  --wohrx-dark-elevated: #1a2336;
+  --wohrx-dark-input: #0f1624;
+  --wohrx-dark-border: #25324a;
+  --wohrx-dark-border-strong: #324361;
+  --wohrx-dark-text: #f1f5f9;
+  --wohrx-dark-text-secondary: #b4c2d8;
+  --wohrx-dark-text-muted: #93a4be;
+  --wohrx-dark-blue-text: #8bb8ff;
+  --wohrx-dark-heading-blue: #e2ecff;
+  --wohrx-dark-violet-text: #afa1ff;
+  --wohrx-dark-magenta-text: #ff73aa;
+}
+
+.dark body {
+  background-color: var(--wohrx-dark-canvas);
+  color: var(--wohrx-dark-text);
+}
+
+.dark ::selection {
+  background-color: rgba(94, 71, 223, 0.35);
+  color: #f8fafc;
+}
+
+.dark .bg-wohrx-sidebar {
+  background: linear-gradient(180deg, #070a12 0%, #0b162d 46%, #002863 100%);
+  border-color: #1f2b40;
+}
+
+/* Superficies y fondos */
+.dark .bg-\[\#f5f7fb\] { background-color: var(--wohrx-dark-canvas); }
+.dark .bg-white:not(.wohrx-logo-chip) { background-color: var(--wohrx-dark-surface); }
+.dark .wohrx-logo-chip .text-\[\#003f9b\] { color: #003f9b; }
+.dark .bg-white\/95,
+.dark .bg-white\/90 { background-color: rgba(19, 26, 41, 0.94); }
+.dark .bg-slate-50,
+.dark .bg-slate-50\/80,
+.dark .bg-slate-50\/70,
+.dark .bg-\[\#f4f7fc\] { background-color: var(--wohrx-dark-elevated); }
+.dark .bg-slate-100,
+.dark .bg-\[\#f5f2f0\] { background-color: #1f2a40; }
+.dark .bg-\[\#eef3fb\] { background-color: #10192b; }
+.dark .bg-\[\#eef3fb\]\/70,
+.dark .bg-\[\#eef3fb\]\/60 { background-color: rgba(0, 63, 155, 0.16); }
+.dark .bg-\[\#f2effd\]\/70 { background-color: rgba(94, 71, 223, 0.16); }
+
+/* Hovers y focus de superficies */
+.dark .hover\:bg-slate-50:hover,
+.dark .hover\:bg-slate-50\/70:hover,
+.dark .hover\:bg-\[\#f5f7fb\]:hover { background-color: #1f2b42; }
+.dark .hover\:bg-slate-100:hover,
+.dark .hover\:bg-slate-200:hover,
+.dark .hover\:bg-\[\#eef3fb\]:hover { background-color: #25334e; }
+.dark .hover\:bg-blue-100:hover { background-color: rgba(30, 98, 198, 0.28); }
+.dark .hover\:bg-teal-100:hover { background-color: rgba(30, 98, 198, 0.28); }
+.dark .hover\:bg-\[\#ffe0ec\]:hover { background-color: rgba(255, 50, 130, 0.24); }
+.dark .focus\:bg-white:focus { background-color: #162035; }
+
+/* Fondos de estado / insignias */
+.dark .bg-blue-50,
+.dark .bg-teal-50 { background-color: rgba(30, 98, 198, 0.16); }
+.dark .bg-blue-100,
+.dark .bg-teal-100 { background-color: rgba(30, 98, 198, 0.26); }
+.dark .bg-indigo-50 { background-color: rgba(94, 71, 223, 0.17); }
+.dark .bg-indigo-100 { background-color: rgba(94, 71, 223, 0.27); }
+.dark .bg-pink-50,
+.dark .bg-\[\#fff0f6\] { background-color: rgba(255, 50, 130, 0.14); }
+.dark .bg-emerald-50 { background-color: rgba(16, 185, 129, 0.14); }
+.dark .bg-amber-50,
+.dark .bg-amber-50\/40 { background-color: rgba(245, 158, 11, 0.14); }
+.dark .bg-amber-100 { background-color: rgba(245, 158, 11, 0.24); }
+.dark .bg-red-50 { background-color: rgba(239, 68, 68, 0.15); }
+.dark .bg-rose-50 { background-color: rgba(244, 63, 94, 0.15); }
+
+/* Botones primarios con buen contraste */
+.dark .bg-\[\#003f9b\],
+.dark .bg-teal-700 { background-color: #1a63d4; }
+.dark .hover\:bg-\[\#003078\]:hover,
+.dark .hover\:bg-teal-800:hover { background-color: #2572ea; }
+
+/* Bordes y divisores */
+.dark .border-slate-100,
+.dark .border-slate-200,
+.dark .border-slate-200\/80,
+.dark .border-slate-200\/90 { border-color: var(--wohrx-dark-border); }
+.dark .border-slate-300,
+.dark .border-\[\#c9d7ec\],
+.dark .border-\[\#d6e0ee\] { border-color: var(--wohrx-dark-border-strong); }
+.dark .divide-slate-100 > :not(:first-child),
+.dark .divide-slate-200 > :not(:first-child) { border-color: var(--wohrx-dark-border); }
+.dark .border-\[\#003f9b\],
+.dark .border-\[\#002863\] { border-color: #4f85d6; }
+.dark .border-blue-200,
+.dark .border-teal-200 { border-color: rgba(79, 133, 214, 0.4); }
+.dark .border-indigo-200,
+.dark .border-\[\#cec3f9\] { border-color: rgba(139, 116, 236, 0.4); }
+.dark .border-pink-200,
+.dark .border-\[\#ffc2da\] { border-color: rgba(255, 92, 156, 0.38); }
+.dark .border-emerald-200 { border-color: rgba(52, 211, 153, 0.35); }
+.dark .border-amber-200 { border-color: rgba(251, 191, 36, 0.35); }
+.dark .border-red-200 { border-color: rgba(248, 113, 113, 0.35); }
+.dark .border-rose-200 { border-color: rgba(251, 113, 133, 0.35); }
+
+/* Textos neutros */
+.dark .text-slate-900,
+.dark .text-slate-800,
+.dark .text-\[\#141313\] { color: var(--wohrx-dark-text); }
+.dark .text-slate-700,
+.dark .text-slate-600 { color: var(--wohrx-dark-text-secondary); }
+.dark .text-slate-500,
+.dark .text-slate-400,
+.dark .text-\[\#8f9193\] { color: var(--wohrx-dark-text-muted); }
+.dark .hover\:text-\[\#141313\]:hover { color: #f8fafc; }
+
+/* Textos de marca Wohrx adaptados a fondo oscuro */
+.dark .text-\[\#002863\] { color: var(--wohrx-dark-heading-blue); }
+.dark .text-\[\#003f9b\],
+.dark .text-\[\#003078\],
+.dark .text-teal-700,
+.dark .text-teal-800,
+.dark .text-teal-900 { color: var(--wohrx-dark-blue-text); }
+.dark .text-\[\#5e47df\],
+.dark .text-\[\#4b35c2\],
+.dark .text-indigo-800,
+.dark .text-indigo-900 { color: var(--wohrx-dark-violet-text); }
+.dark .text-\[\#c8175f\],
+.dark .text-\[\#a0114b\],
+.dark .text-pink-700 { color: var(--wohrx-dark-magenta-text); }
+.dark .hover\:text-\[\#003f9b\]:hover,
+.dark .hover\:text-\[\#002863\]:hover,
+.dark .hover\:text-\[\#003078\]:hover { color: #b6d3ff; }
+
+/* Textos de estado */
+.dark .text-emerald-700,
+.dark .text-emerald-800,
+.dark .text-emerald-900,
+.dark .text-emerald-950 { color: #6ee7b7; }
+.dark .text-amber-600,
+.dark .text-amber-700,
+.dark .text-amber-800,
+.dark .text-amber-900,
+.dark .text-amber-950 { color: #fcd34d; }
+.dark .text-red-600,
+.dark .text-red-700,
+.dark .text-red-800 { color: #fca5a5; }
+.dark .text-rose-800 { color: #fda4af; }
+
+/* Inputs y placeholders */
+.dark input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+.dark select,
+.dark textarea {
+  color-scheme: dark;
+}
+.dark .placeholder\:text-slate-500\/80::placeholder,
+.dark input::placeholder,
+.dark textarea::placeholder {
+  color: #7c90ae;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -119,3 +339,4 @@
     scroll-behavior: auto !important;
   }
 }
+

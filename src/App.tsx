@@ -30,8 +30,10 @@ import { NotificationsPanel } from './components/NotificationsPanel';
 import { ObjectivesAndCommitmentsView } from './components/ObjectivesAndCommitmentsView';
 import { PersonalProfileView } from './components/PersonalProfileView';
 import { SelfAssessmentView } from './components/SelfAssessmentView';
+import { ThemeToggleButton } from './components/ThemeToggleButton';
 import { WohrxLogoMark } from './components/WohrxLogo';
 import { BdcProvider, useBdc } from './context/BdcContext';
+import { ThemeProvider } from './context/ThemeContext';
 import {
   canAccessGeneralReports,
   formatUserFunctions,
@@ -191,8 +193,8 @@ const WohrxShell: React.FC = () => {
       {/* Sidebar Desktop (Identidad Wohrx V6: Negro -> Azul) */}
       <aside className="hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 bg-wohrx-sidebar text-white border-r border-[#141313]">
         <div className="px-5 py-4 border-b border-white/10 flex items-center gap-3 relative">
-          <div className="w-9 h-9 rounded-lg bg-white flex items-center justify-center shrink-0 shadow-xs">
-            <WohrxLogoMark className="w-5 h-5 text-[#003f9b]" />
+          <div className="w-9 h-9 rounded-lg bg-white wohrx-logo-chip flex items-center justify-center shrink-0 shadow-xs">
+            <WohrxLogoMark className="w-6 h-6 text-[#003f9b]" />
           </div>
           <div className="min-w-0 leading-tight">
             <p className="text-[10px] font-bold tracking-wider uppercase text-blue-200/80">
@@ -341,8 +343,8 @@ const WohrxShell: React.FC = () => {
             </div>
           </div>
 
-          <div className="flex items-center gap-4 shrink-0">
-            <div className="hidden sm:block text-right">
+          <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
+            <div className="hidden sm:block text-right mr-1">
               <p className="text-xs font-semibold text-[#141313]">
                 {currentUser.name}
                 {currentUser.legajo && (
@@ -355,6 +357,8 @@ const WohrxShell: React.FC = () => {
                 {currentAreaLabel} · {formatUserFunctions(currentUser)}
               </p>
             </div>
+
+            <ThemeToggleButton compact />
 
             {!isSystemAccount(currentUser) && (
               <button
@@ -387,8 +391,8 @@ const WohrxShell: React.FC = () => {
             >
               <div className="px-5 py-4 border-b border-white/10 flex items-center justify-between relative">
                 <div className="flex items-center gap-2.5">
-                  <div className="w-8 h-8 rounded-lg bg-white flex items-center justify-center shrink-0">
-                    <WohrxLogoMark className="w-4 h-4 text-[#003f9b]" />
+                  <div className="w-9 h-9 rounded-lg bg-white wohrx-logo-chip flex items-center justify-center shrink-0">
+                    <WohrxLogoMark className="w-6 h-6 text-[#003f9b]" />
                   </div>
                   <span className="text-sm font-bold text-white">Wohrx BDC</span>
                 </div>
@@ -612,9 +616,11 @@ const WohrxShell: React.FC = () => {
 export default function App() {
   return (
     <ErrorBoundary>
-      <BdcProvider>
-        <WohrxShell />
-      </BdcProvider>
+      <ThemeProvider>
+        <BdcProvider>
+          <WohrxShell />
+        </BdcProvider>
+      </ThemeProvider>
     </ErrorBoundary>
   );
 }

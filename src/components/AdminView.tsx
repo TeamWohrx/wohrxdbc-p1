@@ -1136,7 +1136,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ activeTab, onSelectTab }) 
                         />
                         <span>{ROLE_LABELS[r]}</span>
                         {r === 'admin' && !canAssignAdmin && (
-                          <span className="text-[10px] text-slate-400">(Solo Admin principal)</span>
+                          <span className="text-[11px] text-slate-400">(Solo Admin principal)</span>
                         )}
                       </label>
                     );
@@ -1276,7 +1276,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ activeTab, onSelectTab }) 
                               {u.legajo}
                             </span>
                           ) : (
-                            <span className="px-1.5 py-0.5 text-[10px] rounded bg-amber-50 text-amber-800 border border-amber-200">
+                            <span className="px-1.5 py-0.5 text-[11px] rounded bg-amber-50 text-amber-800 border border-amber-200">
                               Sin legajo
                             </span>
                           )}
@@ -1286,7 +1286,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ activeTab, onSelectTab }) 
                         </p>
                         {primaryAdmin && (
                           <p
-                            className={`mt-1 text-[10px] font-medium ${
+                            className={`mt-1 text-[11px] font-medium ${
                               hasCred ? 'text-emerald-700' : 'text-slate-400'
                             }`}
                           >
@@ -1922,7 +1922,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ activeTab, onSelectTab }) 
                       >
                         <div className="flex items-center justify-between gap-2">
                           <span
-                            className={`text-[10px] font-semibold px-2 py-0.5 rounded ${
+                            className={`text-[11px] font-semibold px-2 py-0.5 rounded ${
                               parsed?.scope === 'quarterly'
                                 ? 'bg-indigo-50 text-indigo-800'
                                 : 'bg-blue-50 text-[#003f9b]'
@@ -1931,11 +1931,11 @@ export const AdminView: React.FC<AdminViewProps> = ({ activeTab, onSelectTab }) 
                             {parsed?.scope === 'quarterly' ? 'Trimestral' : 'Mensual'}
                           </span>
                           {!rep.read ? (
-                            <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-pink-50 text-pink-700 border border-pink-200">
+                            <span className="text-[11px] font-semibold px-2 py-0.5 rounded bg-pink-50 text-pink-700 border border-pink-200">
                               Nuevo
                             </span>
                           ) : (
-                            <span className="text-[10px] text-slate-400">Revisado</span>
+                            <span className="text-[11px] text-slate-400">Revisado</span>
                           )}
                         </div>
                         <p className="text-sm font-semibold text-slate-900">{rep.title}</p>
@@ -2344,7 +2344,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ activeTab, onSelectTab }) 
                     key={id}
                     type="button"
                     onClick={() => setAuditCategory(id as AuditCategory)}
-                    className={`px-3 py-1.5 text-xs font-medium rounded-lg border transition-colors ${
+                    className={`no-gradient-btn px-3 py-1.5 text-xs font-medium rounded-lg border transition-colors ${
                       auditCategory === id
                         ? 'bg-[#002863] text-white border-[#002863]'
                         : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
@@ -2393,7 +2393,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ activeTab, onSelectTab }) 
                             {actionLabel}
                           </span>
                           {isPermLog && (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-semibold rounded bg-indigo-100 text-indigo-900">
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-semibold rounded bg-indigo-100 text-indigo-900">
                               <Lock className="w-3 h-3" />
                               <span>Solo Admin principal</span>
                             </span>

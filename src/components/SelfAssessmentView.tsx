@@ -537,7 +537,7 @@ export const SelfAssessmentView: React.FC<SelfAssessmentViewProps> = ({
                         }
                       }}
                       title={`${opt.value} — ${opt.label}`}
-                      className={`w-10 h-10 rounded-lg text-sm font-mono font-semibold tabular-nums border transition-colors focus:outline-none focus:ring-2 focus:ring-teal-600 disabled:opacity-60 ${
+                      className={`no-gradient-btn w-10 h-10 rounded-lg text-sm font-mono font-semibold tabular-nums border transition-colors focus:outline-none focus:ring-2 focus:ring-teal-600 disabled:opacity-60 ${
                         selected
                           ? isWellbeing
                             ? 'bg-slate-900 text-white border-slate-900'
@@ -689,7 +689,7 @@ export const SelfAssessmentView: React.FC<SelfAssessmentViewProps> = ({
     const hasDraftProgress = existingSa?.status === 'borrador' || progressStats.completed > 0;
 
     return (
-      <div className="space-y-6 max-w-4xl">
+      <div className="space-y-6 max-w-4xl mx-auto">
         {/* Encabezado y selector de período */}
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-slate-200 pb-5">
           <div>
@@ -925,7 +925,7 @@ export const SelfAssessmentView: React.FC<SelfAssessmentViewProps> = ({
   // ============================================================================
   if (!formOpen) {
     return (
-      <div className="space-y-6 max-w-4xl">
+      <div className="space-y-6 max-w-4xl mx-auto">
         {/* Banner Wohrx para el formulario */}
         <div className="overflow-hidden rounded-2xl border border-slate-200/90 shadow-xs bg-[#002863]">
           <div aria-hidden="true" className="h-1 w-full wohrx-top-strip" />
@@ -1023,7 +1023,7 @@ export const SelfAssessmentView: React.FC<SelfAssessmentViewProps> = ({
   }
 
   return (
-    <div className="space-y-6 max-w-4xl">
+    <div className="space-y-6 max-w-4xl mx-auto">
       {/* Banner Wohrx para el formulario */}
       <div className="overflow-hidden rounded-2xl border border-slate-200/90 shadow-xs bg-[#002863]">
         <div aria-hidden="true" className="h-1 w-full wohrx-top-strip" />
@@ -1117,7 +1117,7 @@ export const SelfAssessmentView: React.FC<SelfAssessmentViewProps> = ({
                 key={sec.id}
                 type="button"
                 onClick={() => setStepIndex(idx)}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap border transition-colors ${
+                className={`no-gradient-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap border transition-colors ${
                   active
                     ? 'bg-teal-700 text-white border-teal-700'
                     : complete
@@ -1530,7 +1530,7 @@ export const SelfAssessmentView: React.FC<SelfAssessmentViewProps> = ({
                 <button
                   type="button"
                   onClick={handleConfirmSubmit}
-                  className="inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-teal-700 hover:bg-teal-800 rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-teal-600 focus:ring-offset-2 whitespace-nowrap shrink-0"
+                  className="inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-teal-700 hover:bg-teal-800 rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-[#5e47df] focus:ring-offset-2 dark:focus:ring-offset-[#0b101b] whitespace-nowrap shrink-0"
                 >
                   <Send className="w-4 h-4" />
                   <span>

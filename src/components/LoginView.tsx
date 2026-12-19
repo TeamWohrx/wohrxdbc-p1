@@ -17,7 +17,8 @@ import {
   FIREBASE_PROJECT_ID,
   setCustomFirestoreDatabaseId,
 } from '../firebase';
-import { WohrxLogoMark, WohrxWordmark } from './WohrxLogo';
+import { ThemeToggleButton } from './ThemeToggleButton';
+import { WohrxLogoMark } from './WohrxLogo';
 
 export const LoginView: React.FC = () => {
   const {
@@ -82,7 +83,11 @@ export const LoginView: React.FC = () => {
           <div aria-hidden="true" className="h-1.5 w-full wohrx-top-strip" />
           <div className="p-6 sm:p-8 space-y-6">
           <div>
-            <WohrxWordmark className="h-7 w-auto text-[#003f9b] mb-4" />
+            <img
+              src="/assets/aistudio/logo-wohrx-v6.png"
+              alt="Wohrx"
+              className="h-8 w-auto object-contain mb-4 dark:brightness-0 dark:invert"
+            />
             <p className="text-[11px] font-bold uppercase tracking-wider text-[#c8175f]">
               Portal interno de Wohrx · Configuración inicial única
             </p>
@@ -273,27 +278,34 @@ export const LoginView: React.FC = () => {
         <div className="p-7 sm:p-8 space-y-6">
           <div>
             <div className="flex items-center justify-between gap-3">
-              <WohrxLogoMark className="w-9 h-9 text-[#003f9b]" />
-              <button
-                type="button"
-                disabled={syncing}
-                onClick={() => void refreshWorkspace()}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#002863] bg-[#f4f7fc] hover:bg-[#eef3fb] border border-[#d6e0ee] rounded-lg transition-colors disabled:opacity-60"
-                title="Actualizar datos desde Firestore"
-              >
-                <RefreshCw className={`w-3.5 h-3.5 text-[#003f9b] ${syncing ? 'animate-spin' : ''}`} />
-                <span>Actualizar</span>
-              </button>
+              <img
+                src="/assets/aistudio/logo-wohrx-v6.png"
+                alt="Wohrx"
+                className="h-8 w-auto object-contain shrink-0 dark:brightness-0 dark:invert"
+              />
+              <div className="flex items-center gap-2 shrink-0">
+                <ThemeToggleButton compact />
+                <button
+                  type="button"
+                  disabled={syncing}
+                  onClick={() => void refreshWorkspace()}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 h-8 text-xs font-medium text-[#002863] bg-[#f4f7fc] hover:bg-[#eef3fb] border border-[#d6e0ee] rounded-lg transition-colors disabled:opacity-60"
+                  title="Actualizar datos desde Firestore"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 text-[#003f9b] ${syncing ? 'animate-spin' : ''}`} />
+                  <span>Actualizar</span>
+                </button>
+              </div>
             </div>
 
             <p className="mt-6 text-[11px] font-bold text-[#003f9b] tracking-wider uppercase">
               Portal interno de Wohrx
             </p>
             <h1 className="mt-1.5 text-2xl font-bold text-[#002863] tracking-tight">
-              Bienvenido/a a Wohrx BDC
+              Te damos la bienvenida a Wohrx BDC
             </h1>
             <p className="mt-2 text-sm text-slate-600 leading-relaxed">
-              Ingresá con tu número de legajo y tu contraseña (dejala vacía si todavía no te generaron una).
+              Ingresá con tu número de legajo y tu contraseña.
             </p>
           </div>
 
@@ -366,7 +378,7 @@ export const LoginView: React.FC = () => {
             <button
               type="submit"
               disabled={submitting}
-              className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 text-sm font-semibold text-white bg-[#003f9b] hover:bg-[#003078] rounded-xl transition-colors disabled:opacity-60 mt-1"
+              className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 text-sm font-semibold text-white bg-gradient-to-r from-[#003f9b] via-[#5e47df] to-[#ff3282] hover:brightness-105 active:brightness-95 rounded-xl transition-all disabled:opacity-60 mt-1 shadow-xs"
             >
               {submitting ? (
                 <>

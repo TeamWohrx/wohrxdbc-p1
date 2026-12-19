@@ -5,47 +5,36 @@ interface WohrxLogoProps {
 }
 
 /**
- * Isotipo geométrico oficial Wohrx V6 (X con flecha ascendente).
- * Manual V6: usar siempre en un único color plano (Azul #003f9b o blanco en negativo),
+ * Isotipo geométrico oficial Wohrx V6 (X con flecha ascendente sólida).
+ * Trazado según el Manual de Identidad Corporativa V6 (págs. 11-12 y 16)
+ * y el archivo oficial Logo_Wohrx_V6.pdf.
+ * Reglas de marca: usar siempre en un único color plano (Azul #003f9b o blanco en negativo),
  * sin degradados, sombras ni rotaciones.
  */
 export const WohrxLogoMark: React.FC<WohrxLogoProps> = ({
   className = 'w-6 h-6 text-[#003f9b]',
 }) => (
   <svg
-    viewBox="0 0 36 36"
+    viewBox="0 0 100 100"
     fill="none"
     xmlns="http://www.w3.org/2000/svg"
     className={className}
     aria-hidden="true"
   >
-    {/* Trazo principal diagonal con flecha ascendente */}
-    <path
-      d="M5.5 29.5L27.5 7.5"
-      stroke="currentColor"
-      strokeWidth="3.8"
-      strokeLinecap="square"
-    />
-    <path
-      d="M19.5 7H29V16.5"
-      stroke="currentColor"
-      strokeWidth="3.8"
-      strokeLinecap="square"
-      strokeLinejoin="miter"
+    {/* Trazo principal diagonal ascendente con punta de flecha sólida */}
+    <polygon
+      points="66.5,6.5 97.5,6.5 97.5,37.3 85.7,37.3 85.7,26.0 18.8,93.5 2.5,93.5 77.3,18.1 66.5,18.1"
+      fill="currentColor"
     />
     {/* Segmento superior izquierdo de la X */}
-    <path
-      d="M12.5 8.5L16.8 14.4"
-      stroke="currentColor"
-      strokeWidth="3.4"
-      strokeLinecap="square"
+    <polygon
+      points="33.3,18.1 46.5,18.1 54.9,29.9 47.3,37.5"
+      fill="currentColor"
     />
     {/* Segmento inferior derecho de la X */}
-    <path
-      d="M21.2 20.6L26 27.2"
-      stroke="currentColor"
-      strokeWidth="3.4"
-      strokeLinecap="square"
+    <polygon
+      points="70.7,52.7 91.6,81.5 78.4,81.5 63.1,60.3"
+      fill="currentColor"
     />
   </svg>
 );
@@ -67,40 +56,27 @@ export const WohrxWordmark: React.FC<WohrxLogoProps> = ({
   >
     <text
       x="0"
-      y="29"
+      y="28"
       fill="currentColor"
       fontFamily="'Plus Jakarta Sans', 'DM Sans', ui-sans-serif, system-ui, sans-serif"
       fontWeight="700"
-      fontSize="31"
+      fontSize="30"
       letterSpacing="0.06em"
     >
       WOHR
     </text>
-    <g transform="translate(132, 0)">
-      <path
-        d="M4.5 30L27.5 7"
-        stroke="currentColor"
-        strokeWidth="4.4"
-        strokeLinecap="square"
+    <g transform="translate(131, 0) scale(0.36)">
+      <polygon
+        points="66.5,6.5 97.5,6.5 97.5,37.3 85.7,37.3 85.7,26.0 18.8,93.5 2.5,93.5 77.3,18.1 66.5,18.1"
+        fill="currentColor"
       />
-      <path
-        d="M18.5 6.5H29V17"
-        stroke="currentColor"
-        strokeWidth="4.4"
-        strokeLinecap="square"
-        strokeLinejoin="miter"
+      <polygon
+        points="33.3,18.1 46.5,18.1 54.9,29.9 47.3,37.5"
+        fill="currentColor"
       />
-      <path
-        d="M11.8 8.2L16.5 14.7"
-        stroke="currentColor"
-        strokeWidth="3.9"
-        strokeLinecap="square"
-      />
-      <path
-        d="M21.2 21.1L26.2 28"
-        stroke="currentColor"
-        strokeWidth="3.9"
-        strokeLinecap="square"
+      <polygon
+        points="70.7,52.7 91.6,81.5 78.4,81.5 63.1,60.3"
+        fill="currentColor"
       />
     </g>
   </svg>

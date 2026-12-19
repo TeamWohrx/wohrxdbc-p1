@@ -1,13 +1,22 @@
 import React, { useState } from 'react';
+import { useTheme } from '../context/ThemeContext';
 import { DimensionKey } from '../types/bdc';
 import { DIMENSION_LABELS, DIMENSION_ORDER, DIMENSION_SHORT_LABELS } from '../utils/calculations';
 
-const DIM_COLORS: Record<DimensionKey, string> = {
+const DIM_COLORS_LIGHT: Record<DimensionKey, string> = {
   resultados_calidad: '#003f9b',
   responsabilidad_autonomia: '#5e47df',
   colaboracion_comunicacion: '#ff3282',
   proactividad_aprendizaje: '#1e6de0',
   valores_cultura: '#141313',
+};
+
+const DIM_COLORS_DARK: Record<DimensionKey, string> = {
+  resultados_calidad: '#60a5fa',
+  responsabilidad_autonomia: '#a594ff',
+  colaboracion_comunicacion: '#ff5c9c',
+  proactividad_aprendizaje: '#38bdf8',
+  valores_cultura: '#cbd5e1',
 };
 
 interface LineChartProps {
@@ -19,6 +28,12 @@ interface LineChartProps {
 }
 
 export const DimensionLineChart: React.FC<LineChartProps> = ({ series, title }) => {
+  const { isDark } = useTheme();
+  const dimColors = isDark ? DIM_COLORS_DARK : DIM_COLORS_LIGHT;
+  const gridStroke = isDark ? '#25324a' : '#e2e8f0';
+  const pointFill = isDark ? '#131a29' : '#ffffff';
+  const tickFill = isDark ? '#7f8fa8' : '#94a3b8';
+  const labelFill = isDark ? '#a6b4ca' : '#64748b';
   const [highlightedDim, setHighlightedDim] = useState<DimensionKey | null>(null);
 
   if (series.length === 0) {
@@ -48,7 +63,7 @@ export const DimensionLineChart: React.FC<LineChartProps> = ({ series, title }) 
 
   return (
     <div className="space-y-4">
-      {title && <h3 className="text-sm font-semibold text-slate-900">{title}</h3>}
+      {title && <h3 className="text-sm font-semibold text-[#002863]">{title}</h3>}
 
       <div className="flex flex-wrap gap-3">
         {DIMENSION_ORDER.map((dim) => {
@@ -64,7 +79,7 @@ export const DimensionLineChart: React.FC<LineChartProps> = ({ series, title }) 
             >
               <span
                 className="w-2.5 h-2.5 rounded-sm shrink-0"
-                style={{ backgroundColor: DIM_COLORS[dim] }}
+                style={{ backgroundColor: dimColors[dim] }}
               />
               <span>{DIMENSION_SHORT_LABELS[dim]}</span>
             </button>
@@ -83,14 +98,15 @@ export const DimensionLineChart: React.FC<LineChartProps> = ({ series, title }) 
                   y1={y}
                   x2={width - padRight}
                   y2={y}
-                  stroke="#e2e8f0"
+                  stroke={gridStroke}
                   strokeDasharray={tick === 3 ? '0' : '3 3'}
                 />
                 <text
                   x={padLeft - 10}
                   y={y + 4}
                   textAnchor="end"
-                  className="fill-slate-400 text-[10px] font-mono"
+                  fill={tickFill}
+                  className="text-[11px] font-mono"
                 >
                   {tick}
                 </text>
@@ -104,7 +120,8 @@ export const DimensionLineChart: React.FC<LineChartProps> = ({ series, title }) 
               x={getX(idx)}
               y={height - 8}
               textAnchor="middle"
-              className="fill-slate-500 text-[11px]"
+              fill={labelFill}
+              className="text-[11px]"
             >
               {s.periodLabel}
             </text>
@@ -129,7 +146,7 @@ export const DimensionLineChart: React.FC<LineChartProps> = ({ series, title }) 
                 <path
                   d={pathD}
                   fill="none"
-                  stroke={DIM_COLORS[dim]}
+                  stroke={dimColors[dim]}
                   strokeWidth={highlightedDim === dim ? 2.8 : 2}
                   strokeLinecap="round"
                   strokeLinejoin="round"
@@ -140,8 +157,8 @@ export const DimensionLineChart: React.FC<LineChartProps> = ({ series, title }) 
                     cx={p.x}
                     cy={p.y}
                     r={highlightedDim === dim ? 4.2 : 3.2}
-                    fill="#ffffff"
-                    stroke={DIM_COLORS[dim]}
+                    fill={pointFill}
+                    stroke={dimColors[dim]}
                     strokeWidth={2}
                   >
                     <title>{`${DIMENSION_LABELS[dim]}: ${p.v.toFixed(1)}`}</title>
@@ -162,6 +179,11 @@ interface RadarChartProps {
 }
 
 export const DimensionRadarChart: React.FC<RadarChartProps> = ({ selfValues, leaderValues }) => {
+  const { isDark } = useTheme();
+  const gridStroke = isDark ? '#25324a' : '#e2e8f0';
+  const axisLabelFill = isDark ? '#a6b4ca' : '#475569';
+  const primaryStroke = isDark ? '#60a5fa' : '#003f9b';
+  const primaryFill = isDark ? 'rgba(96, 165, 250, 0.24)' : 'rgba(0, 63, 155, 0.2)';
   const size = 280;
   const cx = size / 2;
   const cy = size / 2;
@@ -237,7 +259,7 @@ export const DimensionRadarChart: React.FC<RadarChartProps> = ({ selfValues, lea
               key={lvl}
               points={pts}
               fill="none"
-              stroke="#e2e8f0"
+              stroke={gridStroke}
               strokeWidth={1}
             />
           );
@@ -248,13 +270,14 @@ export const DimensionRadarChart: React.FC<RadarChartProps> = ({ selfValues, lea
           const labelPt = getPoint(idx, 6.0);
           return (
             <g key={dim}>
-              <line x1={cx} y1={cy} x2={outer.x} y2={outer.y} stroke="#e2e8f0" strokeWidth={1} />
+              <line x1={cx} y1={cy} x2={outer.x} y2={outer.y} stroke={gridStroke} strokeWidth={1} />
               <text
                 x={labelPt.x}
                 y={labelPt.y}
                 textAnchor="middle"
                 dominantBaseline="middle"
-                className="fill-slate-600 text-[10px] font-medium"
+                fill={axisLabelFill}
+                className="text-[11px] font-medium"
               >
                 {DIMENSION_SHORT_LABELS[dim]}
               </text>
@@ -265,8 +288,8 @@ export const DimensionRadarChart: React.FC<RadarChartProps> = ({ selfValues, lea
         {selfPoly && (
           <polygon
             points={selfPoly}
-            fill={hasLeader ? 'rgba(143, 145, 147, 0.16)' : 'rgba(0, 63, 155, 0.18)'}
-            stroke={hasLeader ? '#8f9193' : '#003f9b'}
+            fill={hasLeader ? 'rgba(143, 145, 147, 0.18)' : primaryFill}
+            stroke={hasLeader ? '#94a3b8' : primaryStroke}
             strokeWidth={hasLeader ? 1.75 : 2.2}
           />
         )}
@@ -274,8 +297,8 @@ export const DimensionRadarChart: React.FC<RadarChartProps> = ({ selfValues, lea
         {leaderPoly && (
           <polygon
             points={leaderPoly}
-            fill="rgba(0, 63, 155, 0.2)"
-            stroke="#003f9b"
+            fill={primaryFill}
+            stroke={primaryStroke}
             strokeWidth={2.2}
           />
         )}

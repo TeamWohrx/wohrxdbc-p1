@@ -40,12 +40,12 @@ export const ObjectivesAndCommitmentsView: React.FC = () => {
   };
 
   return (
-    <div className="space-y-10 max-w-5xl">
+    <div className="space-y-10 max-w-5xl mx-auto">
       <div className="border-b border-slate-200 pb-6">
         <p className="text-xs font-medium text-slate-500">
           Seguimiento continuo · 2 a 5 min de actualización
         </p>
-        <h1 className="text-2xl font-bold text-slate-900 mt-1">
+        <h1 className="text-2xl font-bold text-[#002863] mt-1">
           Objetivos y compromisos post-BDC
         </h1>
       </div>
@@ -53,7 +53,7 @@ export const ObjectivesAndCommitmentsView: React.FC = () => {
       {/* SECCIÓN 1: COMPROMISOS POST-BDC */}
       <section className="space-y-4">
         <div>
-          <h2 className="text-base font-semibold text-slate-900">
+          <h2 className="text-base font-semibold text-[#002863]">
             Mis compromisos acordados ({myCommitments.length})
           </h2>
           <p className="text-xs text-slate-500 mt-0.5">
@@ -143,7 +143,7 @@ export const ObjectivesAndCommitmentsView: React.FC = () => {
       <section className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-base font-semibold text-slate-900">
+            <h2 className="text-base font-semibold text-[#002863]">
               Mis objetivos ({myObjectives.length})
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">

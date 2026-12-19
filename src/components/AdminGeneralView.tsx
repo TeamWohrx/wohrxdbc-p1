@@ -690,17 +690,17 @@ export const AdminGeneralView: React.FC = () => {
                         <div className="flex flex-wrap items-center gap-1.5">
                           <span className="font-semibold text-slate-900">{row.user.name}</span>
                           {row.user.legajo && (
-                            <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200">
+                            <span className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200">
                               {row.user.legajo}
                             </span>
                           )}
                           {row.isLeader && (
-                            <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-800 border border-indigo-200">
+                            <span className="text-[11px] font-semibold px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-800 border border-indigo-200">
                               Líder
                             </span>
                           )}
                           {row.isHr && (
-                            <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-blue-50 text-[#003f9b] border border-blue-200">
+                            <span className="text-[11px] font-semibold px-1.5 py-0.5 rounded bg-blue-50 text-[#003f9b] border border-blue-200">
                               RR. HH.
                             </span>
                           )}
