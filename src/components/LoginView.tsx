@@ -1,15 +1,16 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   AlertCircle,
   ArrowRight,
   Database,
   Eye,
   EyeOff,
+  HelpCircle,
   Loader2,
-  Lock,
   RefreshCw,
   ShieldCheck,
   Sparkles,
+  X,
 } from 'lucide-react';
 import { useBdc } from '../context/BdcContext';
 import {
@@ -17,8 +18,20 @@ import {
   FIREBASE_PROJECT_ID,
   setCustomFirestoreDatabaseId,
 } from '../firebase';
+import loginEditorialImg from '../assets/images/wohrx_login_editorial_1797639530494.jpg';
 import { ThemeToggleButton } from './ThemeToggleButton';
 import { WohrxLogoMark } from './WohrxLogo';
+
+const REMEMBERED_LEGAJO_KEY = 'wohrx-bdc-remembered-legajo';
+
+function readRememberedLegajo(): string {
+  if (typeof window === 'undefined') return '';
+  try {
+    return window.localStorage.getItem(REMEMBERED_LEGAJO_KEY) ?? '';
+  } catch {
+    return '';
+  }
+}
 
 export const LoginView: React.FC = () => {
   const {
@@ -30,26 +43,48 @@ export const LoginView: React.FC = () => {
     loginWithCredentials,
   } = useBdc();
 
-  const [legajoInput, setLegajoInput] = useState('');
+  const [legajoInput, setLegajoInput] = useState(readRememberedLegajo);
+  const [rememberLegajo, setRememberLegajo] = useState(() => Boolean(readRememberedLegajo()));
   const [passwordInput, setPasswordInput] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [showHelp, setShowHelp] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [loginError, setLoginError] = useState('');
   const [customDbInput, setCustomDbInput] = useState(
     ACTIVE_FIRESTORE_DATABASE_ID === '(default)' ? '' : ACTIVE_FIRESTORE_DATABASE_ID
   );
 
+  useEffect(() => {
+    if (!showHelp) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setShowHelp(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [showHelp]);
+
   const handleLoginSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoginError('');
-    if (!legajoInput.trim()) {
+    const trimmedLegajo = legajoInput.trim();
+    if (!trimmedLegajo) {
       setLoginError('Ingresá tu número de legajo.');
       return;
     }
 
+    try {
+      if (rememberLegajo) {
+        window.localStorage.setItem(REMEMBERED_LEGAJO_KEY, trimmedLegajo);
+      } else {
+        window.localStorage.removeItem(REMEMBERED_LEGAJO_KEY);
+      }
+    } catch {
+      // Ignore storage errors
+    }
+
     setSubmitting(true);
     try {
-      const result = await loginWithCredentials(legajoInput, passwordInput);
+      const result = await loginWithCredentials(trimmedLegajo, passwordInput);
       if (!result.ok) {
         setLoginError(result.error);
       }
@@ -267,149 +302,247 @@ export const LoginView: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-[#f5f7fb] py-10 px-4 sm:px-6 flex items-center justify-center">
-      <section className="w-full max-w-[440px] bg-white border border-slate-200/90 rounded-2xl overflow-hidden shadow-xs">
-        {/* Franja superior con degradado oficial Wohrx V6 */}
+    <div className="min-h-screen bg-[#f5f7fb] py-8 px-4 sm:px-6 flex flex-col items-center justify-center gap-5">
+      <section className="w-full max-w-[940px] bg-white border border-slate-200/90 rounded-2xl overflow-hidden shadow-xs">
+        {/* Franja superior oficial Wohrx V6 */}
         <div
           aria-hidden="true"
-          className="h-1.5 w-full bg-gradient-to-r from-[#003f9b] via-[#5e47df] to-[#ff3282]"
+          className="h-1 w-full bg-gradient-to-r from-[#003f9b] via-[#5e47df] to-[#ff3282]"
         />
 
-        <div className="p-7 sm:p-8 space-y-6">
-          <div>
-            <div className="flex items-center justify-between gap-3">
+        <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch">
+          {/* Panel visual institucional: limpio en móvil y con velo Negro -> Azul en escritorio */}
+          <div className="lg:col-span-6 flex flex-col bg-[#141313] lg:relative lg:min-h-[550px] overflow-hidden">
+            <div className="relative h-52 sm:h-60 lg:h-auto lg:absolute lg:inset-0">
               <img
-                src="/assets/aistudio/logo-wohrx-v6.png"
-                alt="Wohrx"
-                className="h-8 w-auto object-contain shrink-0 dark:brightness-0 dark:invert"
+                src={loginEditorialImg}
+                alt="Conversación individual de desarrollo profesional en una oficina de Wohrx"
+                className="w-full h-full object-cover object-[50%_58%]"
+                referrerPolicy="no-referrer"
               />
-              <div className="flex items-center gap-2 shrink-0">
-                <ThemeToggleButton compact />
-                <button
-                  type="button"
-                  disabled={syncing}
-                  onClick={() => void refreshWorkspace()}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 h-8 text-xs font-medium text-[#002863] bg-[#f4f7fc] hover:bg-[#eef3fb] border border-[#d6e0ee] rounded-lg transition-colors disabled:opacity-60"
-                  title="Actualizar datos desde Firestore"
-                >
-                  <RefreshCw className={`w-3.5 h-3.5 text-[#003f9b] ${syncing ? 'animate-spin' : ''}`} />
-                  <span>Actualizar</span>
-                </button>
+              <div
+                aria-hidden="true"
+                className="hidden lg:block absolute inset-0 bg-gradient-to-t from-[#141313]/95 via-[#003f9b]/35 to-[#141313]/45"
+              />
+              <div
+                aria-hidden="true"
+                className="lg:hidden absolute inset-0 bg-gradient-to-b from-[#141313]/55 via-transparent to-[#141313]/45"
+              />
+
+              <div className="absolute top-0 left-0 z-10 p-5 sm:p-7">
+                <img
+                  src="/assets/aistudio/logo-wohrx-v6.png"
+                  alt="Wohrx"
+                  className="h-7 w-auto object-contain brightness-0 invert"
+                />
               </div>
             </div>
 
-            <p className="mt-6 text-[11px] font-bold text-[#003f9b] tracking-wider uppercase">
-              Portal interno de Wohrx
-            </p>
-            <h1 className="mt-1.5 text-2xl font-bold text-[#002863] tracking-tight">
-              Te damos la bienvenida a Wohrx BDC
-            </h1>
-            <p className="mt-2 text-sm text-slate-600 leading-relaxed">
-              Ingresá con tu número de legajo y tu contraseña.
-            </p>
+            <div className="relative z-10 px-6 py-5 sm:px-8 sm:py-6 lg:p-9 lg:mt-auto bg-gradient-to-r from-[#141313] via-[#0b2351] to-[#003f9b] lg:bg-none space-y-2.5">
+              <div aria-hidden="true" className="h-[2px] w-10 bg-[#ff3282]" />
+              <h2 className="text-lg sm:text-2xl font-bold text-white leading-snug tracking-tight max-w-sm">
+                Revolucionando el mundo del trabajo.
+              </h2>
+              <p className="text-sm text-white/90 leading-relaxed max-w-sm">
+                Tu espacio mensual para la autoevaluación, la conversación 1:1 con tu líder y el seguimiento de objetivos.
+              </p>
+              <p className="text-xs text-white/80 pt-1">
+                Consultoría legal · Recursos humanos · Data analytics · Coaching
+              </p>
+            </div>
           </div>
 
-          <form onSubmit={(e) => void handleLoginSubmit(e)} className="space-y-4">
+          {/* Formulario de acceso */}
+          <div className="lg:col-span-6 p-7 sm:p-9 lg:p-10 flex flex-col justify-center space-y-6">
             <div>
-              <label
-                htmlFor="wohrx-legajo-input"
-                className="block text-xs font-semibold text-[#002863] mb-1.5"
-              >
-                Número de legajo
-              </label>
-              <input
-                id="wohrx-legajo-input"
-                type="text"
-                autoComplete="username"
-                autoCapitalize="none"
-                autoCorrect="off"
-                spellCheck={false}
-                placeholder="Ej. WHX4817 o Mario"
-                value={legajoInput}
-                onChange={(e) => {
-                  setLegajoInput(e.target.value);
-                  if (loginError) setLoginError('');
-                }}
-                className="w-full px-3.5 py-2.5 text-sm border border-[#c9d7ec] rounded-xl bg-[#eef3fb] text-[#141313] placeholder:text-slate-500/80 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#003f9b]/40 focus:border-[#003f9b] transition-colors"
-              />
+              <p className="text-[11px] font-semibold text-[#003f9b] tracking-wider uppercase">
+                Portal interno
+              </p>
+              <h1 className="mt-1.5 text-2xl font-bold text-[#002863] tracking-tight">
+                Te damos la bienvenida a Wohrx BDC
+              </h1>
+              <p className="mt-2 text-sm text-slate-600 leading-relaxed">
+                Ingresá con tu número de legajo y tu contraseña.
+              </p>
             </div>
 
-            <div>
-              <label
-                htmlFor="wohrx-password-input"
-                className="block text-xs font-semibold text-[#002863] mb-1.5"
-              >
-                Contraseña
-              </label>
-              <div className="relative">
+            <form onSubmit={(e) => void handleLoginSubmit(e)} className="space-y-4">
+              <div>
+                <label
+                  htmlFor="wohrx-legajo-input"
+                  className="block text-xs font-semibold text-[#002863] mb-1.5"
+                >
+                  Número de legajo
+                </label>
                 <input
-                  id="wohrx-password-input"
-                  type={showPassword ? 'text' : 'password'}
-                  autoComplete="current-password"
-                  placeholder="Dejá vacío si aún no tenés contraseña"
-                  value={passwordInput}
+                  id="wohrx-legajo-input"
+                  type="text"
+                  autoComplete="username"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  placeholder="Ej. WHX4817"
+                  value={legajoInput}
                   onChange={(e) => {
-                    setPasswordInput(e.target.value);
+                    setLegajoInput(e.target.value);
                     if (loginError) setLoginError('');
                   }}
-                  className="w-full pl-3.5 pr-10 py-2.5 text-sm border border-[#c9d7ec] rounded-xl bg-[#eef3fb] text-[#141313] placeholder:text-slate-500/80 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#003f9b]/40 focus:border-[#003f9b] transition-colors"
+                  className="w-full px-3.5 py-2.5 text-sm border border-[#c9d7ec] rounded-xl bg-[#eef3fb] text-[#141313] placeholder:text-slate-500/80 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#5e47df]/35 focus:border-[#5e47df] transition-colors"
                 />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="wohrx-password-input"
+                  className="block text-xs font-semibold text-[#002863] mb-1.5"
+                >
+                  Contraseña
+                </label>
+                <div className="relative">
+                  <input
+                    id="wohrx-password-input"
+                    type={showPassword ? 'text' : 'password'}
+                    autoComplete="current-password"
+                    placeholder="Ingresá tu contraseña"
+                    value={passwordInput}
+                    onChange={(e) => {
+                      setPasswordInput(e.target.value);
+                      if (loginError) setLoginError('');
+                    }}
+                    className="w-full pl-3.5 pr-10 py-2.5 text-sm border border-[#c9d7ec] rounded-xl bg-[#eef3fb] text-[#141313] placeholder:text-slate-500/80 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#5e47df]/35 focus:border-[#5e47df] transition-colors"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-[#8f9193] hover:text-[#002863] rounded focus:outline-none focus:ring-2 focus:ring-[#5e47df]/40"
+                  >
+                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between gap-3 pt-0.5">
+                <label className="inline-flex items-center gap-2 text-xs text-slate-600 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={rememberLegajo}
+                    onChange={(e) => setRememberLegajo(e.target.checked)}
+                    className="w-4 h-4 rounded border-slate-300 accent-[#003f9b] focus:ring-2 focus:ring-[#5e47df]/35"
+                  />
+                  <span>Recordar mi legajo</span>
+                </label>
+
                 <button
                   type="button"
-                  onClick={() => setShowPassword((prev) => !prev)}
-                  aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-[#8f9193] hover:text-[#002863] rounded"
+                  onClick={() => setShowHelp(true)}
+                  className="inline-flex items-center gap-1 text-xs font-medium text-[#003f9b] hover:text-[#5e47df] transition-colors rounded focus:outline-none focus:ring-2 focus:ring-[#5e47df]/35"
                 >
-                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  <HelpCircle className="w-3.5 h-3.5 shrink-0" />
+                  <span>Ayuda para ingresar</span>
                 </button>
               </div>
-            </div>
 
-            {loginError && (
-              <div
-                role="alert"
-                className="flex items-start gap-2 bg-red-50 border border-red-200 text-red-800 rounded-xl px-3.5 py-2.5 text-xs leading-relaxed"
-              >
-                <AlertCircle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
-                <span>{loginError}</span>
-              </div>
-            )}
-
-            <button
-              type="submit"
-              disabled={submitting}
-              className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 text-sm font-semibold text-white bg-gradient-to-r from-[#003f9b] via-[#5e47df] to-[#ff3282] hover:brightness-105 active:brightness-95 rounded-xl transition-all disabled:opacity-60 mt-1 shadow-xs"
-            >
-              {submitting ? (
-                <>
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  <span>Verificando…</span>
-                </>
-              ) : (
-                <>
-                  <span>Ingresar al portal</span>
-                  <ArrowRight className="w-4 h-4" />
-                </>
+              {loginError && (
+                <div
+                  role="alert"
+                  className="flex items-start gap-2 bg-red-50 border border-red-200 text-red-800 rounded-xl px-3.5 py-2.5 text-xs leading-relaxed"
+                >
+                  <AlertCircle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
+                  <span>{loginError}</span>
+                </div>
               )}
-            </button>
-          </form>
 
-          <div className="pt-5 border-t border-slate-200/80 space-y-3 text-xs text-slate-600">
-            <div className="flex items-start gap-2.5">
-              <ShieldCheck className="w-4 h-4 text-[#003f9b] shrink-0 mt-0.5" />
-              <p className="leading-relaxed">
-                Cada rol respeta las reglas de confidencialidad: bienestar solo visible para la persona y su líder directo; RR. HH. ve agregados con mínimo 3 respuestas.
-              </p>
-            </div>
-            <div className="flex items-start gap-2.5">
-              <Lock className="w-4 h-4 text-[#ff3282] shrink-0 mt-0.5" />
-              <p className="leading-relaxed">
-                Si todavía no te generaron una contraseña, podés ingresar solo con tu legajo dejando la contraseña vacía. Si ya tenés clave y necesitás restablecerla, solicitala al Administrador principal.
-              </p>
+              <button
+                type="submit"
+                disabled={submitting}
+                className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 text-sm font-semibold text-white bg-gradient-to-r from-[#003f9b] via-[#5e47df] to-[#ff3282] hover:brightness-105 active:brightness-95 rounded-xl transition-all disabled:opacity-60 mt-1 shadow-xs focus:outline-none focus:ring-2 focus:ring-[#5e47df]/50 focus:ring-offset-2 dark:focus:ring-offset-[#131a29]"
+              >
+                {submitting ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <span>Verificando…</span>
+                  </>
+                ) : (
+                  <>
+                    <span>Ingresar al portal</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </>
+                )}
+              </button>
+            </form>
+
+            <div className="pt-4 border-t border-slate-200/80 flex items-center gap-2 text-xs text-slate-600">
+              <ShieldCheck className="w-4 h-4 text-[#003f9b] shrink-0" />
+              <p>Acceso confidencial protegido según tu rol.</p>
             </div>
           </div>
         </div>
       </section>
+
+      <footer className="w-full max-w-[940px] flex flex-col sm:flex-row items-center justify-between gap-3 px-1">
+        <p className="text-xs text-slate-600">
+          © 2026 Wohrx Group · Buenos Aires, Argentina
+        </p>
+        <ThemeToggleButton />
+      </footer>
+
+      {/* Diálogo modal de ayuda para ingresar (evita saltos de altura en la tarjeta) */}
+      {showHelp && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#141313]/60"
+          onClick={() => setShowHelp(false)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="wohrx-login-help-title"
+            className="w-full max-w-md bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-lg"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div aria-hidden="true" className="h-1 w-full bg-gradient-to-r from-[#003f9b] via-[#5e47df] to-[#ff3282]" />
+            <div className="p-6 space-y-4">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <h2 id="wohrx-login-help-title" className="text-base font-bold text-[#002863]">
+                    Ayuda para ingresar
+                  </h2>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Información rápida para acceder a Wohrx BDC
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowHelp(false)}
+                  aria-label="Cerrar ventana de ayuda"
+                  className="p-1 text-slate-500 hover:text-[#002863] rounded-lg"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="space-y-3 text-xs text-slate-600 leading-relaxed">
+                <p>
+                  <span className="font-semibold text-[#002863]">Primer ingreso:</span> si todavía no te asignaron una contraseña, ingresá únicamente tu número de legajo y dejá el campo de contraseña vacío.
+                </p>
+                <p>
+                  <span className="font-semibold text-[#002863]">Restablecimiento de clave:</span> si olvidaste tu contraseña o necesitás ayuda con tu legajo, contactá al equipo de RR. HH. o Administración.
+                </p>
+              </div>
+
+              <div className="flex justify-end pt-2 border-t border-slate-200/80">
+                <button
+                  type="button"
+                  onClick={() => setShowHelp(false)}
+                  className="no-gradient-btn px-4 py-2 text-xs font-semibold text-white bg-[#003f9b] hover:bg-[#003078] rounded-lg transition-colors"
+                >
+                  Entendido
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
